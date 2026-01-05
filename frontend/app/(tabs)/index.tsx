@@ -27,6 +27,26 @@ export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
+  // AI Features states - Chatbot format
+  const [activeTab, setActiveTab] = useState<"chat" | "analysis">("chat");
+  const [chatMessages, setChatMessages] = useState<
+    Array<{ type: "user" | "ai"; text: string }>
+  >([
+    {
+      type: "ai",
+      text: "Xin chào! Tôi là AI Assistant. Hãy hỏi tôi về sản phẩm 😊",
+    },
+  ]);
+  const [chatInput, setChatInput] = useState("");
+
+  const [analysisMessages, setAnalysisMessages] = useState<
+    Array<{ type: "user" | "ai"; text: string }>
+  >([{ type: "ai", text: "Nhập tên sản phẩm để tôi phân tích chi tiết 🔍" }]);
+  const [analysisInput, setAnalysisInput] = useState("");
+
+  const [recommendations, setRecommendations] = useState<Product[]>([]);
+  const [aiLoading, setAiLoading] = useState(false);
+
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace("/(auth)/login");
@@ -50,6 +70,108 @@ export default function HomeScreen() {
     await logout();
     router.replace("/(auth)/login");
   };
+
+  // AI Chat Assistant - Chatbot style (call Gemini via Backend)
+  const handleSendChatMessage = async () => {
+    if (!chatInput.trim()) return;
+
+    // Add user message
+    const userMsg = { type: "user" as const, text: chatInput };
+    setChatMessages((prev) => [...prev, userMsg]);
+    const queryText = chatInput;
+    setChatInput("");
+
+    setAiLoading(true);
+    try {
+      const response = await fetch("http://localhost:3000/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: queryText }),
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        setChatMessages((prev) => [
+          ...prev,
+          { type: "ai", text: data.message },
+        ]);
+      } else {
+        setChatMessages((prev) => [
+          ...prev,
+          { type: "ai", text: "❌ " + data.message },
+        ]);
+      }
+    } catch (error) {
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          type: "ai",
+          text: "❌ Lỗi kết nối. Kiểm tra backend có chạy trên port 3000 không?",
+        },
+      ]);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  // AI Product Analysis - Chatbot style (call Gemini via Backend)
+  const handleSendAnalysisMessage = async () => {
+    if (!analysisInput.trim()) return;
+
+    // Add user message
+    const userMsg = { type: "user" as const, text: analysisInput };
+    setAnalysisMessages((prev) => [...prev, userMsg]);
+    const productName = analysisInput;
+    setAnalysisInput("");
+
+    setAiLoading(true);
+    try {
+      const response = await fetch("http://localhost:3000/ai/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productName }),
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        setAnalysisMessages((prev) => [
+          ...prev,
+          { type: "ai", text: data.message },
+        ]);
+      } else {
+        setAnalysisMessages((prev) => [
+          ...prev,
+          { type: "ai", text: "❌ " + data.message },
+        ]);
+      }
+    } catch (error) {
+      setAnalysisMessages((prev) => [
+        ...prev,
+        {
+          type: "ai",
+          text: "❌ Lỗi kết nối. Kiểm tra backend có chạy trên port 3000 không?",
+        },
+      ]);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  // Personalized Recommendations - Gợi ý sản phẩm dựa trên đánh giá và lượt bán
+  const loadRecommendations = () => {
+    const sorted = [...products]
+      .sort((a, b) => {
+        const scoreA = ((a.rating || 5) * (a.soldCount || 0)) / 100;
+        const scoreB = ((b.rating || 5) * (b.soldCount || 0)) / 100;
+        return scoreB - scoreA;
+      })
+      .slice(0, 4);
+    setRecommendations(sorted);
+  };
+
+  useEffect(() => {
+    loadRecommendations();
+  }, [products]);
 
   const filteredProducts = products.filter((product) => {
     const matchesSearch = product.name
@@ -276,6 +398,181 @@ export default function HomeScreen() {
             </View>
           }
         />
+      </View>
+
+      {/* AI Chatbot Panel */}
+      <View style={styles.aiPanel}>
+        <View style={styles.aiHeader}>
+          <Text style={styles.aiTitle}>🤖 AI Assistant</Text>
+        </View>
+
+        {/* Tab buttons */}
+        <View style={styles.aiTabs}>
+          <TouchableOpacity
+            style={[styles.aiTab, activeTab === "chat" && styles.aiTabActive]}
+            onPress={() => setActiveTab("chat")}
+          >
+            <Text
+              style={[
+                styles.aiTabText,
+                activeTab === "chat" && styles.aiTabTextActive,
+              ]}
+            >
+              💬 Chat
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.aiTab,
+              activeTab === "analysis" && styles.aiTabActive,
+            ]}
+            onPress={() => setActiveTab("analysis")}
+          >
+            <Text
+              style={[
+                styles.aiTabText,
+                activeTab === "analysis" && styles.aiTabTextActive,
+              ]}
+            >
+              🔍 Phân tích
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Chat messages area */}
+        <View style={styles.aiChatContainer}>
+          {activeTab === "chat" ? (
+            <>
+              <FlatList
+                data={chatMessages}
+                keyExtractor={(_, idx) => idx.toString()}
+                scrollEnabled={true}
+                contentContainerStyle={styles.aiMessagesList}
+                renderItem={({ item }) => (
+                  <View
+                    style={[
+                      styles.aiMessage,
+                      item.type === "user"
+                        ? styles.aiMessageUser
+                        : styles.aiMessageAi,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.aiMessageBubble,
+                        item.type === "user"
+                          ? styles.aiMessageBubbleUser
+                          : styles.aiMessageBubbleAi,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.aiMessageText,
+                          item.type === "user"
+                            ? styles.aiMessageTextUser
+                            : styles.aiMessageTextAi,
+                        ]}
+                      >
+                        {item.text}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+              />
+
+              {/* Chat input */}
+              <View style={styles.aiInputContainer}>
+                <TextInput
+                  style={styles.aiChatInput}
+                  placeholder="Hỏi gì đó..."
+                  value={chatInput}
+                  onChangeText={setChatInput}
+                  placeholderTextColor="#999"
+                  editable={!aiLoading}
+                />
+                <TouchableOpacity
+                  style={[
+                    styles.aiSendButton,
+                    aiLoading && styles.aiSendButtonDisabled,
+                  ]}
+                  onPress={handleSendChatMessage}
+                  disabled={aiLoading}
+                >
+                  {aiLoading ? (
+                    <ActivityIndicator size="small" color="#FFF" />
+                  ) : (
+                    <Text style={styles.aiSendButtonText}>📤</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </>
+          ) : (
+            <>
+              <FlatList
+                data={analysisMessages}
+                keyExtractor={(_, idx) => idx.toString()}
+                scrollEnabled={true}
+                contentContainerStyle={styles.aiMessagesList}
+                renderItem={({ item }) => (
+                  <View
+                    style={[
+                      styles.aiMessage,
+                      item.type === "user"
+                        ? styles.aiMessageUser
+                        : styles.aiMessageAi,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.aiMessageBubble,
+                        item.type === "user"
+                          ? styles.aiMessageBubbleUser
+                          : styles.aiMessageBubbleAi,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.aiMessageText,
+                          item.type === "user"
+                            ? styles.aiMessageTextUser
+                            : styles.aiMessageTextAi,
+                        ]}
+                      >
+                        {item.text}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+              />
+
+              {/* Analysis input */}
+              <View style={styles.aiInputContainer}>
+                <TextInput
+                  style={styles.aiChatInput}
+                  placeholder="Tên sản phẩm..."
+                  value={analysisInput}
+                  onChangeText={setAnalysisInput}
+                  placeholderTextColor="#999"
+                  editable={!aiLoading}
+                />
+                <TouchableOpacity
+                  style={[
+                    styles.aiSendButton,
+                    aiLoading && styles.aiSendButtonDisabled,
+                  ]}
+                  onPress={handleSendAnalysisMessage}
+                  disabled={aiLoading}
+                >
+                  {aiLoading ? (
+                    <ActivityIndicator size="small" color="#FFF" />
+                  ) : (
+                    <Text style={styles.aiSendButtonText}>📤</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -592,5 +889,228 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     color: "#86868B",
+  },
+  // AI Chatbot Panel styles
+  aiPanel: {
+    width: 360,
+    backgroundColor: "#FFFFFF",
+    borderLeftWidth: 1,
+    borderLeftColor: "#E8E8E8",
+    flexDirection: "column",
+  },
+  aiHeader: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E8E8E8",
+  },
+  aiTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#1D1D1F",
+  },
+  aiTabs: {
+    flexDirection: "row",
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  aiTab: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: "#F5F5F7",
+    alignItems: "center",
+  },
+  aiTabActive: {
+    backgroundColor: "#8B7FDB",
+  },
+  aiTabText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#86868B",
+  },
+  aiTabTextActive: {
+    color: "#FFFFFF",
+  },
+  aiChatContainer: {
+    flex: 1,
+    flexDirection: "column",
+  },
+  aiMessagesList: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  aiMessage: {
+    marginVertical: 6,
+    flexDirection: "row",
+  },
+  aiMessageUser: {
+    justifyContent: "flex-end",
+  },
+  aiMessageAi: {
+    justifyContent: "flex-start",
+  },
+  aiMessageBubble: {
+    maxWidth: "80%",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  aiMessageBubbleUser: {
+    backgroundColor: "#8B7FDB",
+  },
+  aiMessageBubbleAi: {
+    backgroundColor: "#F0F0F5",
+  },
+  aiMessageText: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  aiMessageTextUser: {
+    color: "#FFFFFF",
+    fontWeight: "500",
+  },
+  aiMessageTextAi: {
+    color: "#1D1D1F",
+  },
+  aiInputContainer: {
+    flexDirection: "row",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#E8E8E8",
+    gap: 8,
+  },
+  aiChatInput: {
+    flex: 1,
+    backgroundColor: "#F5F5F7",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    fontSize: 12,
+    color: "#1D1D1F",
+  },
+  aiSendButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#8B7FDB",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  aiSendButtonDisabled: {
+    backgroundColor: "#C0C0C0",
+    opacity: 0.6,
+  },
+  aiSendButtonText: {
+    fontSize: 16,
+  },
+  // Old AI styles (kept for reference, can be deleted)
+  aiCard: {
+    backgroundColor: "#F9F9FB",
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#E8E8E8",
+  },
+  aiCardTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#8B7FDB",
+    marginBottom: 4,
+  },
+  aiCardSubtitle: {
+    fontSize: 11,
+    color: "#86868B",
+    marginBottom: 10,
+  },
+  aiInput: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E8E8E8",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 12,
+    marginBottom: 10,
+    color: "#1D1D1F",
+  },
+  aiButton: {
+    backgroundColor: "#8B7FDB",
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  aiButtonText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  aiResultsList: {
+    marginTop: 10,
+  },
+  aiResultItem: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 6,
+    padding: 8,
+    marginVertical: 4,
+    borderLeftWidth: 3,
+    borderLeftColor: "#8B7FDB",
+  },
+  aiResultText: {
+    fontSize: 11,
+    color: "#1D1D1F",
+    fontWeight: "500",
+  },
+  aiResultPrice: {
+    fontSize: 10,
+    color: "#FF6B6B",
+    marginTop: 2,
+  },
+  aiAnalysisResult: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 8,
+    padding: 10,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: "#E8E8E8",
+  },
+  aiAnalysisText: {
+    fontSize: 10,
+    color: "#1D1D1F",
+    lineHeight: 14,
+  },
+  aiRecommendItem: {
+    flexDirection: "row",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 8,
+    padding: 8,
+    marginVertical: 6,
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: "#E8E8E8",
+  },
+  aiRecommendInfo: {
+    flex: 1,
+    marginRight: 8,
+  },
+  aiRecommendName: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#1D1D1F",
+  },
+  aiRecommendRating: {
+    fontSize: 9,
+    color: "#86868B",
+    marginTop: 2,
+  },
+  aiRecommendPrice: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#FF6B6B",
   },
 });

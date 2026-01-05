@@ -77,3 +77,70 @@ export class ApiClient {
 }
 
 export const apiClient = ApiClient.getInstance();
+
+// Analytics Service
+export const analyticsService = {
+  getDashboard: async (period: "week" | "month" | "year" = "month") => {
+    try {
+      const response = await apiClient.get<any>(
+        `/analytics/dashboard?period=${period}`
+      );
+      return response;
+    } catch (error) {
+      // Mock data for development
+      return {
+        totalRevenue: 15000000,
+        totalOrders: 125,
+        averageOrderValue: 120000,
+        totalCustomers: 89,
+        topProducts: [
+          {
+            name: "Áo hoodie nam - Xám",
+            soldCount: 55,
+            revenue: 16445000,
+            rating: 4.9,
+          },
+          {
+            name: "Quần jean nam - Xanh đậm",
+            soldCount: 45,
+            revenue: 11205000,
+            rating: 4.8,
+          },
+          {
+            name: "Áo sơ mi nam - Trắng",
+            soldCount: 35,
+            revenue: 6965000,
+            rating: 4.7,
+          },
+        ],
+        salesByCategory: [
+          { name: "Áo", revenue: 8500000, percentage: 45 },
+          { name: "Quần", revenue: 4500000, percentage: 30 },
+          { name: "Phụ kiện", revenue: 2000000, percentage: 25 },
+        ],
+        recentActivity: [
+          {
+            type: "order",
+            message: "Đơn hàng mới #12345",
+            time: "5 phút trước",
+          },
+          {
+            type: "product",
+            message: "Sản phẩm mới được thêm",
+            time: "1 giờ trước",
+          },
+          {
+            type: "review",
+            message: "Đánh giá mới 5 sao",
+            time: "2 giờ trước",
+          },
+        ],
+        customerInsights: {
+          newCustomers: 23,
+          returningCustomers: 66,
+          customerSatisfaction: 94,
+        },
+      };
+    }
+  },
+};

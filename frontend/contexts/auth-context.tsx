@@ -21,20 +21,17 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     loadUser();
   }, []);
 
   const loadUser = async () => {
-    try {
-      const profile = await authService.getProfile();
-      setUser(profile);
-    } catch (error) {
-      console.log("Not authenticated");
-    } finally {
-      setIsLoading(false);
+    // Just check token, don't load profile
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      setUser({ email: "", fullName: "", role: "buyer", id: "" });
     }
   };
 
@@ -51,6 +48,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = async () => {
     await authService.logout();
     setUser(null);
+    localStorage.removeItem("userRole");
   };
 
   return (

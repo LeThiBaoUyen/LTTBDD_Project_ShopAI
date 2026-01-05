@@ -50,7 +50,16 @@ export default function RegisterScreen() {
       });
 
       Alert.alert("Thành công", "Đăng ký thành công!", [
-        { text: "OK", onPress: () => router.replace("/(tabs)") },
+        {
+          text: "OK",
+          onPress: () => {
+            if (role === "seller") {
+              router.replace("/(seller)");
+            } else {
+              router.replace("/(tabs)");
+            }
+          },
+        },
       ]);
     } catch (error: any) {
       const errorMsg = error.message || "Đăng ký thất bại";

@@ -10,20 +10,31 @@ export const authService = {
   async login(data: LoginRequest): Promise<AuthResponse> {
     const response = await apiClient.post<AuthResponse>("/auth/login", data);
     await apiClient.setToken(response.access_token);
+    if (response.user?.role) {
+      localStorage.setItem("userRole", response.user.role);
+    }
     return response;
   },
 
   async register(data: RegisterRequest): Promise<AuthResponse> {
     const response = await apiClient.post<AuthResponse>("/auth/register", data);
     await apiClient.setToken(response.access_token);
+    if (response.user?.role) {
+      localStorage.setItem("userRole", response.user.role);
+    }
     return response;
   },
 
   async logout(): Promise<void> {
     await apiClient.removeToken();
+    localStorage.removeItem("userRole");
   },
 
   async getProfile(): Promise<User> {
-    return apiClient.get<User>("/auth/me");
+    const user = await apiClient.get<User>("/auth/me");
+    if (user?.role) {
+      localStorage.setItem("userRole", user.role);
+    }
+    return user;
   },
 };

@@ -20,9 +20,16 @@ export class ProductsService {
     sellerId: string,
     sellerName?: string,
   ): Promise<Product> {
+    // Nếu không có ảnh, tạo placeholder ảnh hợp lệ từ picsum.photos
+    const images = createProductDto.images?.length
+      ? createProductDto.images
+      : [
+          `https://picsum.photos/seed/${createProductDto.name.replace(/[^a-zA-Z0-9]/g, '')}/300/300`,
+        ];
+
     const createdProduct = new this.productModel({
       ...createProductDto,
-      images: createProductDto.images || [],
+      images,
       sellerId,
       rating: 0,
       reviewCount: 0,

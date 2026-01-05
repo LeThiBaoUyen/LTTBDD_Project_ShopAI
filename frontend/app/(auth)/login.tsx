@@ -19,6 +19,8 @@ export default function LoginScreen() {
   const { login } = useAuth();
   const router = useRouter();
 
+  // No auto-redirect on mount to avoid navigating before root layout is ready
+
   const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert("Lỗi", "Vui lòng nhập đầy đủ thông tin");
@@ -28,7 +30,12 @@ export default function LoginScreen() {
     setIsLoading(true);
     try {
       await login({ email, password });
-      router.replace("/(tabs)");
+      const userRole = localStorage.getItem("userRole");
+      if (userRole === "seller") {
+        router.replace("/(seller)");
+      } else {
+        router.replace("/(tabs)");
+      }
     } catch (error: any) {
       Alert.alert("Đăng nhập thất bại", error.message);
     } finally {
