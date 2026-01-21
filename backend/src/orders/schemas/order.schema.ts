@@ -4,11 +4,14 @@ import { OrderStatus } from '../../common/enums/order-status.enum';
 
 @Schema({ timestamps: true })
 export class Order extends Document {
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  @Prop({ type: Types.ObjectId, ref: 'User' })
   buyerId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
-  sellerId: Types.ObjectId;
+  @Prop({ required: true })
+  buyerName: string;
+
+  @Prop({ required: true })
+  phone: string;
 
   @Prop({
     type: [
@@ -36,6 +39,12 @@ export class Order extends Document {
 
   @Prop({ type: String, enum: OrderStatus, default: OrderStatus.PENDING })
   status: OrderStatus;
+
+  @Prop({ type: String, enum: ['cash', 'card'], default: 'cash' })
+  paymentMethod: 'cash' | 'card';
+
+  @Prop({ default: false })
+  paid: boolean;
 
   @Prop()
   notes?: string;

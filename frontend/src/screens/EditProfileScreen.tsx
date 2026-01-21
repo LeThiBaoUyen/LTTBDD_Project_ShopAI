@@ -1,0 +1,186 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  TextInput,
+  ScrollView,
+  Alert,
+} from 'react-native';
+
+export default function EditProfileScreen({ navigation }: any) {
+  const [name, setName] = useState('Người dùng');
+  const [email, setEmail] = useState('user@shopai.com');
+  const [phone, setPhone] = useState('0123456789');
+  const [address, setAddress] = useState('Hà Nội, Việt Nam');
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = () => {
+    if (!name.trim()) {
+      Alert.alert('Lỗi', 'Vui lòng nhập họ tên');
+      return;
+    }
+    if (!phone.trim() || phone.length < 10) {
+      Alert.alert(
+        'Lỗi',
+        'Vui lòng nhập số điện thoại hợp lệ (tối thiểu 10 số)',
+      );
+      return;
+    }
+    if (!email.trim()) {
+      Alert.alert('Lỗi', 'Vui lòng nhập email');
+      return;
+    }
+
+    setSaving(true);
+    setTimeout(() => {
+      setSaving(false);
+      Alert.alert('Thành công', 'Hồ sơ đã được cập nhật');
+      navigation.goBack();
+    }, 1000);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Text style={styles.backButton}>‹ Quay lại</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Chỉnh sửa hồ sơ</Text>
+        <View style={{ width: 60 }} />
+      </View>
+
+      <ScrollView style={styles.content}>
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Họ tên</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Nhập họ tên"
+            value={name}
+            onChangeText={setName}
+            placeholderTextColor="#ccc"
+          />
+        </View>
+
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Nhập email"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            placeholderTextColor="#ccc"
+          />
+        </View>
+
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Số điện thoại</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Nhập số điện thoại"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            placeholderTextColor="#ccc"
+          />
+        </View>
+
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Địa chỉ</Text>
+          <TextInput
+            style={[styles.input, styles.textAreaInput]}
+            placeholder="Nhập địa chỉ"
+            value={address}
+            onChangeText={setAddress}
+            multiline
+            numberOfLines={3}
+            placeholderTextColor="#ccc"
+          />
+        </View>
+
+        <TouchableOpacity
+          style={[styles.saveButton, saving && styles.saveButtonDisabled]}
+          onPress={handleSave}
+          disabled={saving}
+        >
+          <Text style={styles.saveButtonText}>
+            {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  backButton: {
+    fontSize: 16,
+    color: '#0066cc',
+    fontWeight: '600',
+    width: 60,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#333',
+  },
+  content: {
+    flex: 1,
+    padding: 15,
+  },
+  formGroup: {
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 8,
+  },
+  input: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#333',
+  },
+  textAreaInput: {
+    textAlignVertical: 'top',
+    height: 100,
+  },
+  saveButton: {
+    backgroundColor: '#0066cc',
+    borderRadius: 6,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  saveButtonDisabled: {
+    opacity: 0.6,
+  },
+  saveButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});

@@ -100,5 +100,5 @@ except Exception as e:
     print(f"❌ Lỗi: {e}")
 
 print("✨ Hoàn thành!")
-print("📱 Frontend: npx expo start")
+print("📱 Frontend: npm run start")
 print("🔙 Backend: npm run start:dev")

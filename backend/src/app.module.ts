@@ -20,8 +20,10 @@ import configuration from './config/configuration';
       envFilePath: ['.env', '.env.local'],
     }),
     MongooseModule.forRoot(
-      process.env.MONGODB_URI ||
-        'mongodb+srv://shopai_user:Shopai123@cluster0.tdowe.mongodb.net/shopai',
+      process.env.MONGODB_URI || 'mongodb://localhost:27017/shopai',
+      {
+        serverSelectionTimeoutMS: 5000,
+      },
     ),
     AuthModule,
     UsersModule,

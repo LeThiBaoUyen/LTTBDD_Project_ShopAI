@@ -20,33 +20,27 @@ export class OrdersService {
 
   async create(
     createOrderDto: CreateOrderDto,
-    buyerId: string,
+    buyerId?: string,
   ): Promise<Order> {
-    const product = await this.productsService.findOne(
-      createOrderDto.productId.toString(),
-    );
-
-    if (product.stock < createOrderDto.quantity) {
-      throw new BadRequestException('Insufficient stock');
-    }
-
+    // Tạo đơn hàng từ multiple items (Checkout)
     const order = new this.orderModel({
-      buyerId,
-      sellerId: product.sellerId,
-      items: [
-        {
-          productId: product._id,
-          productName: product.name,
-          quantity: createOrderDto.quantity,
-          price: product.price,
-        },
-      ],
-      totalPrice: product.price * createOrderDto.quantity,
+      buyerId: buyerId || null,
+      buyerName: createOrderDto.buyerName,
+      phone: createOrderDto.phone,
+      items: createOrderDto.items,
+      totalPrice: createOrderDto.totalPrice,
       status: OrderStatus.PENDING,
+      paymentMethod: createOrderDto.paymentMethod || 'cash',
+      paid: createOrderDto.paymentMethod === 'cash' ? false : true, // Card = paid immediately (mock)
       deliveryAddress: createOrderDto.deliveryAddress,
+      notes: createOrderDto.notes,
     });
 
     return order.save();
+  }
+
+  async findAll(): Promise<Order[]> {
+    return this.orderModel.find().sort({ createdAt: -1 }).exec();
   }
 
   async findByBuyer(buyerId: string): Promise<Order[]> {
@@ -76,11 +70,6 @@ export class OrdersService {
       throw new NotFoundException(`Order with ID ${id} not found`);
     }
 
-    // Only seller can update order status
-    if (order.sellerId.toString() !== userId) {
-      throw new BadRequestException('Only seller can update order status');
-    }
-
     const updatedOrder = await this.orderModel
       .findByIdAndUpdate(
         id,
@@ -97,20 +86,7 @@ export class OrdersService {
   }
 
   async getOrderStats(sellerId: string): Promise<any> {
-    const stats = await this.orderModel.aggregate([
-      { $match: { sellerId: sellerId } },
-      {
-        $group: {
-          _id: null,
-          totalOrders: { $sum: 1 },
-          totalRevenue: { $sum: '$totalPrice' },
-          averageOrderValue: { $avg: '$totalPrice' },
-        },
-      },
-    ]);
-
-    return (
-      stats[0] || { totalOrders: 0, totalRevenue: 0, averageOrderValue: 0 }
-    );
+    // For future use - stats are not currently tracked
+    return { totalOrders: 0, totalRevenue: 0, averageOrderValue: 0 };
   }
 }

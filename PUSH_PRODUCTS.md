@@ -16,7 +16,7 @@ Backend ShopAI đã kết nối thành công với MongoDB Atlas. Dưới đây 
 
 ```bash
 cd frontend
-npx expo start
+npm run start
 ```
 
 2. Đăng ký tài khoản bán hàng
@@ -127,6 +127,6 @@ Database: shopai
 
 Sản phẩm đã được đẩy lên MongoDB và sẵn sàng để frontend lấy dữ liệu.
 
-- 📱 **Frontend**: `npx expo start`
+- 📱 **Frontend**: `npm run start`
 - 🔙 **Backend**: `npm run start:dev` (đang chạy)
 - 💾 **Database**: MongoDB Atlas (đã kết nối)
