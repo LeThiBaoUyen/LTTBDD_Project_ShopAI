@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   Min,
+  ArrayNotEmpty,
 } from 'class-validator';
 
 export class UpdateProductDto {
@@ -24,6 +25,18 @@ export class UpdateProductDto {
   @IsArray()
   @IsOptional()
   images?: string[];
+
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsOptional()
+  availableSizes?: string[];
+
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsOptional()
+  availableColors?: string[];
 
   @IsString()
   @IsOptional()

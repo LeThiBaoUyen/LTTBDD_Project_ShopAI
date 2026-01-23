@@ -6,6 +6,8 @@ export interface Product {
   price: number;
   image: string; // single image used for UI cards/detail
   images?: string[]; // raw array from backend
+  availableSizes?: string[];
+  availableColors?: string[];
   category?: string;
   stock: number;
   rating: number;
@@ -16,6 +18,9 @@ export interface Product {
 
 export interface CartItem extends Product {
   quantity: number;
+  selectedSize?: string;
+  selectedColor?: string;
+  cartKey: string;
 }
 
 export interface User {

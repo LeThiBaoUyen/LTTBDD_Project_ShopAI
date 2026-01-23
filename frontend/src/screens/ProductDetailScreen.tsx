@@ -9,23 +9,34 @@ import {
   SafeAreaView,
   Alert,
 } from 'react-native';
-import { Product, CartItem } from '../types';
+import { Product } from '../types';
+import { useCart } from '../context/CartContext';
 
 export default function ProductDetailScreen({ route, navigation }: any) {
   const { product } = route.params as { product: Product };
   const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState(
+    product.availableSizes?.[0] || undefined,
+  );
+  const [selectedColor, setSelectedColor] = useState(
+    product.availableColors?.[0] || undefined,
+  );
+  const { addToCart } = useCart();
 
   const handleAddToCart = () => {
-    const cartItem: CartItem = {
-      ...product,
-      quantity,
-    };
-    // Lưu vào cart (sẽ implement context sau)
+    addToCart(product, quantity, {
+      size: selectedSize,
+      color: selectedColor,
+    });
     Alert.alert('Thành công', `Đã thêm ${quantity} sản phẩm vào giỏ hàng`);
     navigation.goBack();
   };
 
   const handleBuyNow = () => {
+    addToCart(product, quantity, {
+      size: selectedSize,
+      color: selectedColor,
+    });
     navigation.navigate('Cart');
   };
 
@@ -65,8 +76,118 @@ export default function ProductDetailScreen({ route, navigation }: any) {
           <Text style={styles.sectionTitle}>Mô tả sản phẩm</Text>
           <Text style={styles.description}>{product.description}</Text>
 
+          <Text style={styles.sectionTitle}>Đánh giá & Nhận xét</Text>
+          <View style={styles.reviewsSection}>
+            <View style={styles.ratingOverview}>
+              <View style={styles.ratingScore}>
+                <Text style={styles.ratingScoreText}>{product.rating}</Text>
+                <Text style={styles.ratingScoreLabel}>trên 5</Text>
+              </View>
+              <View style={styles.ratingBars}>
+                {[5, 4, 3, 2, 1].map(star => (
+                  <View key={star} style={styles.ratingBar}>
+                    <Text style={styles.ratingBarStar}>⭐ {star}</Text>
+                    <View style={styles.barBackground}>
+                      <View
+                        style={[
+                          styles.barFill,
+                          {
+                            width: `${Math.random() * 100}%`,
+                          },
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.ratingBarCount}>
+                      {Math.floor(Math.random() * 50)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <Text style={styles.reviewsTitle}>
+              💬 Nhận xét từ khách hàng ({product.reviews})
+            </Text>
+            <View style={styles.reviewsList}>
+              {[1, 2, 3].map(i => (
+                <View key={i} style={styles.reviewItem}>
+                  <View style={styles.reviewHeader}>
+                    <Text style={styles.reviewerName}>Khách hàng {i}</Text>
+                    <Text style={styles.reviewRating}>⭐ {5 - i}</Text>
+                  </View>
+                  <Text style={styles.reviewDate}>{i} ngày trước</Text>
+                  <Text style={styles.reviewText}>
+                    {i === 1
+                      ? 'Sản phẩm rất tốt, chất lượng đẹp, giao hàng nhanh!'
+                      : i === 2
+                      ? 'Ok lắm, đúng như hình ảnh. Sẽ mua lại.'
+                      : 'Hàng chất lượng, shop tốt, sẽ giới thiệu bạn'}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+
           <Text style={styles.sectionTitle}>Danh mục</Text>
           <Text style={styles.category}>{product.category}</Text>
+
+          <View style={styles.optionSection}>
+            <Text style={styles.sectionTitle}>Kích cỡ</Text>
+            <View style={styles.optionRow}>
+              {product.availableSizes?.length ? (
+                product.availableSizes.map(size => (
+                  <TouchableOpacity
+                    key={size}
+                    style={[
+                      styles.optionChip,
+                      selectedSize === size && styles.optionChipActive,
+                    ]}
+                    onPress={() => setSelectedSize(size)}
+                  >
+                    <Text
+                      style={[
+                        styles.optionChipText,
+                        selectedSize === size && styles.optionChipTextActive,
+                      ]}
+                    >
+                      {size}
+                    </Text>
+                  </TouchableOpacity>
+                ))
+              ) : (
+                <Text style={styles.optionHint}>Không có size cụ thể</Text>
+              )}
+            </View>
+          </View>
+
+          <View style={styles.optionSection}>
+            <Text style={styles.sectionTitle}>Màu sắc</Text>
+            <View style={styles.optionRow}>
+              {product.availableColors?.length ? (
+                product.availableColors.map(color => (
+                  <TouchableOpacity
+                    key={color}
+                    style={[
+                      styles.optionChip,
+                      selectedColor === color && styles.optionChipActive,
+                    ]}
+                    onPress={() => setSelectedColor(color)}
+                  >
+                    <Text
+                      style={[
+                        styles.optionChipText,
+                        selectedColor === color && styles.optionChipTextActive,
+                      ]}
+                    >
+                      {color}
+                    </Text>
+                  </TouchableOpacity>
+                ))
+              ) : (
+                <Text style={styles.optionHint}>Không có màu cụ thể</Text>
+              )}
+            </View>
+          </View>
 
           <View style={styles.quantitySection}>
             <Text style={styles.sectionTitle}>Số lượng</Text>
@@ -211,6 +332,39 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     alignSelf: 'flex-start',
   },
+  optionSection: {
+    marginTop: 10,
+    marginBottom: 12,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  optionChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    backgroundColor: '#fafafa',
+  },
+  optionChipActive: {
+    borderColor: '#0066cc',
+    backgroundColor: '#e6f0ff',
+  },
+  optionChipText: {
+    fontSize: 13,
+    color: '#333',
+    fontWeight: '600',
+  },
+  optionChipTextActive: {
+    color: '#0066cc',
+  },
+  optionHint: {
+    fontSize: 12,
+    color: '#999',
+  },
   quantitySection: {
     marginBottom: 20,
   },
@@ -271,5 +425,107 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#fff',
+  },
+  reviewsSection: {
+    backgroundColor: '#fff',
+    padding: 15,
+    marginTop: 10,
+    marginBottom: 10,
+    borderRadius: 8,
+  },
+  ratingOverview: {
+    flexDirection: 'row',
+    marginBottom: 20,
+    paddingBottom: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  ratingScore: {
+    width: 70,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ratingScoreText: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#f39c12',
+  },
+  ratingScoreLabel: {
+    fontSize: 12,
+    color: '#999',
+  },
+  ratingBars: {
+    flex: 1,
+    marginLeft: 15,
+  },
+  ratingBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  ratingBarStar: {
+    fontSize: 12,
+    color: '#333',
+    width: 30,
+  },
+  barBackground: {
+    flex: 1,
+    height: 4,
+    backgroundColor: '#eee',
+    borderRadius: 2,
+    marginHorizontal: 8,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: '100%',
+    backgroundColor: '#f39c12',
+    borderRadius: 2,
+  },
+  ratingBarCount: {
+    fontSize: 12,
+    color: '#999',
+    width: 30,
+    textAlign: 'right',
+  },
+  reviewsTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 12,
+  },
+  reviewsList: {
+    gap: 12,
+  },
+  reviewItem: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: '#f9f9f9',
+    borderRadius: 6,
+    borderLeftWidth: 3,
+    borderLeftColor: '#f39c12',
+  },
+  reviewHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  reviewerName: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#333',
+  },
+  reviewRating: {
+    fontSize: 12,
+    color: '#f39c12',
+  },
+  reviewDate: {
+    fontSize: 11,
+    color: '#999',
+    marginBottom: 6,
+  },
+  reviewText: {
+    fontSize: 12,
+    color: '#555',
+    lineHeight: 18,
   },
 });

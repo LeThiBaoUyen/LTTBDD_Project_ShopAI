@@ -21,6 +21,8 @@ const normalizeProduct = (item: any): Product => ({
     (item?.images?.length ? item.images[0] : '') ||
     'https://via.placeholder.com/300?text=No+Image',
   images: item?.images ?? [],
+  availableSizes: item?.availableSizes ?? [],
+  availableColors: item?.availableColors ?? [],
   category: item?.category ?? 'Khác',
   stock: Number(item?.stock ?? 0),
   rating: Number(item?.rating ?? 0),

@@ -4,6 +4,8 @@ export class Product {
   description: string;
   price: number;
   images: string[];
+  availableSizes: string[];
+  availableColors: string[];
   category: string;
   stock: number;
   sellerId: string;

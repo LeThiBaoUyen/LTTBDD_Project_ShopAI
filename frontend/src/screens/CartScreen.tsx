@@ -8,15 +8,26 @@ import {
   SafeAreaView,
   Image,
   Alert,
+  Modal,
+  ScrollView,
 } from 'react-native';
 import { useCart } from '../context/CartContext';
 import { CartItem } from '../types';
+import { useState } from 'react';
 
 export default function CartScreen({ navigation }: any) {
-  const { cartItems, updateQuantity, removeFromCart, getCartTotal, clearCart } =
-    useCart();
+  const {
+    cartItems,
+    updateQuantity,
+    removeFromCart,
+    getCartTotal,
+    clearCart,
+    updateVariant,
+  } = useCart();
+  const [editingItem, setEditingItem] = useState<CartItem | null>(null);
+  const [tempVariant, setTempVariant] = useState({ size: '', color: '' });
 
-  const handleRemoveItem = (productId: string) => {
+  const handleRemoveItem = (cartKey: string) => {
     Alert.alert(
       'Xóa sản phẩm',
       'Bạn có chắc muốn xóa sản phẩm này khỏi giỏ hàng?',
@@ -25,10 +36,26 @@ export default function CartScreen({ navigation }: any) {
         {
           text: 'Xóa',
           style: 'destructive',
-          onPress: () => removeFromCart(productId),
+          onPress: () => removeFromCart(cartKey),
         },
       ],
     );
+  };
+
+  const handleEditVariant = (item: CartItem) => {
+    setEditingItem(item);
+    setTempVariant({
+      size: item.selectedSize || '',
+      color: item.selectedColor || '',
+    });
+  };
+
+  const handleSaveVariant = () => {
+    if (editingItem) {
+      updateVariant(editingItem.cartKey, tempVariant.size, tempVariant.color);
+      Alert.alert('Thành công', 'Đã cập nhật size/màu cho sản phẩm');
+      setEditingItem(null);
+    }
   };
 
   const handleCheckout = () => {
@@ -39,6 +66,30 @@ export default function CartScreen({ navigation }: any) {
     navigation.navigate('Checkout');
   };
 
+  // Nhóm sản phẩm theo category
+  const groupedItems = cartItems.reduce((acc: any, item) => {
+    const category = item.category || 'Khác';
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(item);
+    return acc;
+  }, {});
+
+  const getCategoryIcon = (category: string) => {
+    const categoryIcons: any = {
+      'Áo thun': '👕',
+      'Áo sơ mi': '👔',
+      'Áo hoodie': '🧥',
+      'Quần jean': '👖',
+      'Quần short': '🩳',
+      'Giày dép': '👟',
+      'Mũ nón': '🧢',
+      Khác: '🛍️',
+    };
+    return categoryIcons[category] || '📦';
+  };
+
   const renderCartItem = ({ item }: { item: CartItem }) => (
     <View style={styles.cartItemContainer}>
       <Image source={{ uri: item.image }} style={styles.itemImage} />
@@ -46,33 +97,55 @@ export default function CartScreen({ navigation }: any) {
         <Text style={styles.itemName} numberOfLines={2}>
           {item.name}
         </Text>
+        {(item.selectedSize || item.selectedColor) && (
+          <Text style={styles.variantText}>
+            {item.selectedSize ? `Size: ${item.selectedSize}` : ''}
+            {item.selectedSize && item.selectedColor ? ' | ' : ''}
+            {item.selectedColor ? `Màu: ${item.selectedColor}` : ''}
+          </Text>
+        )}
         <Text style={styles.itemPrice}>{item.price.toLocaleString()}₫</Text>
         <View style={styles.quantityControl}>
           <TouchableOpacity
             style={styles.quantityBtn}
-            onPress={() =>
-              updateQuantity(item.id || item._id || '', item.quantity - 1)
-            }
+            onPress={() => updateQuantity(item.cartKey, item.quantity - 1)}
           >
             <Text style={styles.quantityBtnText}>−</Text>
           </TouchableOpacity>
           <Text style={styles.quantityValue}>{item.quantity}</Text>
           <TouchableOpacity
             style={styles.quantityBtn}
-            onPress={() =>
-              updateQuantity(item.id || item._id || '', item.quantity + 1)
-            }
+            onPress={() => updateQuantity(item.cartKey, item.quantity + 1)}
           >
             <Text style={styles.quantityBtnText}>+</Text>
           </TouchableOpacity>
         </View>
       </View>
-      <TouchableOpacity
-        style={styles.deleteBtn}
-        onPress={() => handleRemoveItem(item.id || item._id || '')}
-      >
-        <Text style={styles.deleteIcon}>🗑</Text>
-      </TouchableOpacity>
+      <View style={styles.deleteBtn}>
+        <TouchableOpacity onPress={() => handleRemoveItem(item.cartKey)}>
+          <Text style={styles.deleteIcon}>🗑</Text>
+        </TouchableOpacity>
+        {(item.selectedSize || item.selectedColor) && (
+          <TouchableOpacity onPress={() => handleEditVariant(item)}>
+            <Text style={styles.editIcon}>✏️</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+
+  const renderCategoryGroup = (category: string, items: CartItem[]) => (
+    <View key={category} style={styles.categorySection}>
+      <View style={styles.categoryHeader}>
+        <Text style={styles.categoryIcon}>{getCategoryIcon(category)}</Text>
+        <Text style={styles.categoryTitle}>{category}</Text>
+        <Text style={styles.categoryCount}>{items.length}</Text>
+      </View>
+      {items.map((item, index) => (
+        <View key={item.cartKey || `${category}-${index}`}>
+          {renderCartItem({ item })}
+        </View>
+      ))}
     </View>
   );
 
@@ -96,14 +169,14 @@ export default function CartScreen({ navigation }: any) {
         </View>
       ) : (
         <>
-          <FlatList
-            data={cartItems}
-            renderItem={renderCartItem}
-            keyExtractor={(item, index) =>
-              item.id || item._id || `cart-${index}`
-            }
-            contentContainerStyle={styles.listContainer}
-          />
+          <ScrollView
+            style={styles.listContainer}
+            showsVerticalScrollIndicator={false}
+          >
+            {Object.entries(groupedItems).map(([category, items]: any) =>
+              renderCategoryGroup(category, items),
+            )}
+          </ScrollView>
 
           <View style={styles.summaryContainer}>
             <View style={styles.summaryRow}>
@@ -132,6 +205,112 @@ export default function CartScreen({ navigation }: any) {
           </TouchableOpacity>
         </>
       )}
+
+      {/* Modal chỉnh sửa size/màu */}
+      <Modal
+        visible={!!editingItem}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setEditingItem(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Chỉnh sửa size & màu sắc</Text>
+              <TouchableOpacity onPress={() => setEditingItem(null)}>
+                <Text style={styles.closeButton}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.modalBody}>
+              {editingItem?.availableSizes &&
+                editingItem.availableSizes.length > 0 && (
+                  <View style={styles.variantGroup}>
+                    <Text style={styles.variantLabel}>Kích cỡ</Text>
+                    <View style={styles.variantOptions}>
+                      {editingItem.availableSizes.map(size => (
+                        <TouchableOpacity
+                          key={size}
+                          style={[
+                            styles.variantOption,
+                            tempVariant.size === size &&
+                              styles.variantOptionActive,
+                          ]}
+                          onPress={() =>
+                            setTempVariant(prev => ({
+                              ...prev,
+                              size,
+                            }))
+                          }
+                        >
+                          <Text
+                            style={[
+                              styles.variantOptionText,
+                              tempVariant.size === size &&
+                                styles.variantOptionTextActive,
+                            ]}
+                          >
+                            {size}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                )}
+
+              {editingItem?.availableColors &&
+                editingItem.availableColors.length > 0 && (
+                  <View style={styles.variantGroup}>
+                    <Text style={styles.variantLabel}>Màu sắc</Text>
+                    <View style={styles.variantOptions}>
+                      {editingItem.availableColors.map(color => (
+                        <TouchableOpacity
+                          key={color}
+                          style={[
+                            styles.variantOption,
+                            tempVariant.color === color &&
+                              styles.variantOptionActive,
+                          ]}
+                          onPress={() =>
+                            setTempVariant(prev => ({
+                              ...prev,
+                              color,
+                            }))
+                          }
+                        >
+                          <Text
+                            style={[
+                              styles.variantOptionText,
+                              tempVariant.color === color &&
+                                styles.variantOptionTextActive,
+                            ]}
+                          >
+                            {color}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                )}
+            </ScrollView>
+
+            <View style={styles.modalFooter}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => setEditingItem(null)}
+              >
+                <Text style={styles.cancelButtonText}>Hủy</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.confirmButton}
+                onPress={handleSaveVariant}
+              >
+                <Text style={styles.confirmButtonText}>Lưu thay đổi</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -188,13 +367,47 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 10,
   },
+  categorySection: {
+    marginBottom: 20,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    overflow: 'hidden',
+    elevation: 1,
+  },
+  categoryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f8f8f8',
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  categoryIcon: {
+    fontSize: 20,
+    marginRight: 10,
+  },
+  categoryTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#333',
+    flex: 1,
+  },
+  categoryCount: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#0066cc',
+    backgroundColor: '#e6f0ff',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
   cartItemContainer: {
     flexDirection: 'row',
     backgroundColor: '#fff',
-    borderRadius: 8,
-    marginBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
     padding: 10,
-    elevation: 1,
     alignItems: 'center',
   },
   itemImage: {
@@ -218,6 +431,11 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#e74c3c',
     marginBottom: 8,
+  },
+  variantText: {
+    fontSize: 12,
+    color: '#555',
+    marginBottom: 6,
   },
   quantityControl: {
     flexDirection: 'row',
@@ -247,9 +465,114 @@ const styles = StyleSheet.create({
   },
   deleteBtn: {
     padding: 8,
+    flexDirection: 'row',
+    gap: 8,
   },
   deleteIcon: {
     fontSize: 16,
+  },
+  editIcon: {
+    fontSize: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#333',
+  },
+  closeButton: {
+    fontSize: 24,
+    color: '#999',
+  },
+  modalBody: {
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+  },
+  variantGroup: {
+    marginBottom: 24,
+  },
+  variantLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 12,
+  },
+  variantOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  variantOption: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    backgroundColor: '#f9f9f9',
+  },
+  variantOptionActive: {
+    borderColor: '#0066cc',
+    backgroundColor: '#e6f0ff',
+  },
+  variantOptionText: {
+    fontSize: 13,
+    color: '#333',
+    fontWeight: '600',
+  },
+  variantOptionTextActive: {
+    color: '#0066cc',
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+  },
+  confirmButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: '#0066cc',
+    alignItems: 'center',
+  },
+  confirmButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#fff',
   },
   summaryContainer: {
     backgroundColor: '#fff',
@@ -302,5 +625,14 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '700',
     fontSize: 15,
+  },
+  freeShipping: {
+    color: '#27ae60',
+  },
+  freeShippingNote: {
+    fontSize: 12,
+    color: '#27ae60',
+    marginTop: 8,
+    fontStyle: 'italic',
   },
 });

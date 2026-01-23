@@ -1,12 +1,28 @@
-import React, { createContext, useState, useContext, ReactNode } from 'react';
+import React, {
+  createContext,
+  useState,
+  useContext,
+  ReactNode,
+  useEffect,
+} from 'react';
 import { Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Product, CartItem } from '../types';
 
 interface CartContextType {
   cartItems: CartItem[];
-  addToCart: (product: Product, quantity?: number) => void;
-  removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  addToCart: (
+    product: Product,
+    quantity?: number,
+    options?: { size?: string; color?: string },
+  ) => void;
+  removeFromCart: (cartKey: string) => void;
+  updateQuantity: (cartKey: string, quantity: number) => void;
+  updateVariant: (
+    oldCartKey: string,
+    newSize: string,
+    newColor: string,
+  ) => void;
   clearCart: () => void;
   getCartTotal: () => number;
   getCartCount: () => number;
@@ -16,29 +32,80 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const STORAGE_KEY = 'shopai_cart';
 
-  const addToCart = (product: Product, quantity: number = 1) => {
+  // Load từ AsyncStorage khi component mount
+  useEffect(() => {
+    loadCartFromStorage();
+  }, []);
+
+  const loadCartFromStorage = async () => {
+    try {
+      const stored = await AsyncStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        setCartItems(JSON.parse(stored));
+      }
+    } catch (error) {
+      console.error('Error loading cart from storage:', error);
+    }
+  };
+
+  const saveCartToStorage = async (items: CartItem[]) => {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch (error) {
+      console.error('Error saving cart to storage:', error);
+    }
+  };
+
+  const buildCartKey = (product: Product, size?: string, color?: string) => {
+    const productKey = product.id || product._id || product.name;
+    return `${productKey}__${size || 'size-default'}__${
+      color || 'color-default'
+    }`;
+  };
+
+  const addToCart = (
+    product: Product,
+    quantity: number = 1,
+    options?: { size?: string; color?: string },
+  ) => {
+    const chosenSize =
+      options?.size || product.availableSizes?.[0] || undefined;
+    const chosenColor =
+      options?.color || product.availableColors?.[0] || undefined;
+    const cartKey = buildCartKey(product, chosenSize, chosenColor);
+
     setCartItems(prevItems => {
-      const productKey = product.id || product._id || '';
-      const existingItem = prevItems.find(item => {
-        const itemKey = item.id || item._id || '';
-        return itemKey === productKey && itemKey !== '';
-      });
+      const existingItem = prevItems.find(item => item.cartKey === cartKey);
+      let newItems;
 
       if (existingItem) {
         // Cập nhật số lượng nếu sản phẩm đã có trong giỏ
         console.log('Updating existing item:', existingItem.name);
-        return prevItems.map(item => {
-          const itemKey = item.id || item._id || '';
-          return itemKey === productKey
+        newItems = prevItems.map(item => {
+          return item.cartKey === cartKey
             ? { ...item, quantity: item.quantity + quantity }
             : item;
         });
       } else {
         // Thêm sản phẩm mới vào giỏ
         console.log('Adding new item:', product.name);
-        return [...prevItems, { ...product, quantity }];
+        newItems = [
+          ...prevItems,
+          {
+            ...product,
+            cartKey,
+            selectedSize: chosenSize,
+            selectedColor: chosenColor,
+            quantity,
+          },
+        ];
       }
+
+      // Lưu vào storage
+      saveCartToStorage(newItems);
+      return newItems;
     });
 
     Alert.alert('Thành công! 🎉', `Đã thêm "${product.name}" vào giỏ hàng`, [
@@ -46,29 +113,81 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     ]);
   };
 
-  const removeFromCart = (productId: string) => {
-    setCartItems(prevItems =>
-      prevItems.filter(item => item.id !== productId && item._id !== productId),
-    );
+  const removeFromCart = (cartKey: string) => {
+    setCartItems(prevItems => {
+      const newItems = prevItems.filter(item => item.cartKey !== cartKey);
+      saveCartToStorage(newItems);
+      return newItems;
+    });
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = (cartKey: string, quantity: number) => {
     if (quantity <= 0) {
-      removeFromCart(productId);
+      removeFromCart(cartKey);
       return;
     }
 
-    setCartItems(prevItems =>
-      prevItems.map(item =>
-        item.id === productId || item._id === productId
-          ? { ...item, quantity }
-          : item,
-      ),
-    );
+    setCartItems(prevItems => {
+      const newItems = prevItems.map(item =>
+        item.cartKey === cartKey ? { ...item, quantity } : item,
+      );
+      saveCartToStorage(newItems);
+      return newItems;
+    });
+  };
+
+  const updateVariant = (
+    oldCartKey: string,
+    newSize: string,
+    newColor: string,
+  ) => {
+    setCartItems(prevItems => {
+      const itemToUpdate = prevItems.find(item => item.cartKey === oldCartKey);
+      if (!itemToUpdate) return prevItems;
+
+      const productKey =
+        itemToUpdate.id || itemToUpdate._id || itemToUpdate.name;
+      const newCartKey = `${productKey}__${newSize || 'size-default'}__${
+        newColor || 'color-default'
+      }`;
+
+      const existingWithNewVariant = prevItems.find(
+        item => item.cartKey === newCartKey,
+      );
+
+      let newItems;
+      if (existingWithNewVariant) {
+        newItems = prevItems
+          .filter(item => item.cartKey !== oldCartKey)
+          .map(item =>
+            item.cartKey === newCartKey
+              ? {
+                  ...item,
+                  quantity: item.quantity + itemToUpdate.quantity,
+                }
+              : item,
+          );
+      } else {
+        newItems = prevItems.map(item =>
+          item.cartKey === oldCartKey
+            ? {
+                ...item,
+                cartKey: newCartKey,
+                selectedSize: newSize,
+                selectedColor: newColor,
+              }
+            : item,
+        );
+      }
+
+      saveCartToStorage(newItems);
+      return newItems;
+    });
   };
 
   const clearCart = () => {
     setCartItems([]);
+    saveCartToStorage([]);
   };
 
   const getCartTotal = () => {
@@ -89,6 +208,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         addToCart,
         removeFromCart,
         updateQuantity,
+        updateVariant,
         clearCart,
         getCartTotal,
         getCartCount,

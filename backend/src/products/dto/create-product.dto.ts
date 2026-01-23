@@ -5,6 +5,7 @@ import {
   IsArray,
   IsOptional,
   Min,
+  ArrayNotEmpty,
 } from 'class-validator';
 
 export class CreateProductDto {
@@ -19,6 +20,18 @@ export class CreateProductDto {
   @IsNumber()
   @Min(0)
   price: number;
+
+  @IsArray()
+  @IsOptional()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  availableSizes?: string[];
+
+  @IsArray()
+  @IsOptional()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  availableColors?: string[];
 
   @IsArray()
   @IsOptional()

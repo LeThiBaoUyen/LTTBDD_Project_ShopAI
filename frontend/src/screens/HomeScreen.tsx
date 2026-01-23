@@ -11,7 +11,9 @@ import {
   ScrollView,
   Dimensions,
   Alert,
+  Modal,
 } from 'react-native';
+
 import { Product } from '../types';
 import { productService } from '../services/api';
 import { useCart } from '../context/CartContext';
@@ -67,6 +69,15 @@ export default function HomeScreen({ navigation }: any) {
   const [currentBanner, setCurrentBanner] = useState(0);
   const { addToCart } = useCart();
 
+  const [showVariantModal, setShowVariantModal] = useState(false);
+  const [selectedProductForVariant, setSelectedProductForVariant] =
+    useState<Product | null>(null);
+  const [variantSelection, setVariantSelection] = useState({
+    size: '',
+    color: '',
+  });
+  const [isBuyNow, setIsBuyNow] = useState(false);
+
   useEffect(() => {
     loadProducts();
   }, []);
@@ -108,12 +119,82 @@ export default function HomeScreen({ navigation }: any) {
   };
 
   const handleAddToCart = (product: Product) => {
-    console.log('Adding to cart:', {
-      name: product.name,
-      id: product.id,
-      _id: product._id,
-    });
-    addToCart(product, 1);
+    console.log('handleAddToCart called', product.name);
+    console.log('Available sizes:', product.availableSizes);
+    console.log('Available colors:', product.availableColors);
+
+    // Nếu sản phẩm có size/màu, hiển thị modal chọn
+    if (product.availableSizes?.length || product.availableColors?.length) {
+      console.log('Showing variant modal');
+      setSelectedProductForVariant(product);
+      setVariantSelection({
+        size: product.availableSizes?.[0] || '',
+        color: product.availableColors?.[0] || '',
+      });
+      setIsBuyNow(false);
+      setShowVariantModal(true);
+    } else {
+      console.log('Adding to cart directly');
+      // Không có size/màu, thêm thẳng vào giỏ
+      addToCart(product, 1);
+      Alert.alert('Thành công! 🎉', `Đã thêm "${product.name}" vào giỏ hàng`, [
+        { text: 'OK' },
+      ]);
+    }
+  };
+
+  const handleBuyNow = (product: Product) => {
+    console.log('handleBuyNow called', product.name);
+    console.log('Available sizes:', product.availableSizes);
+    console.log('Available colors:', product.availableColors);
+
+    // Nếu sản phẩm có size/màu, hiển thị modal chọn
+    if (product.availableSizes?.length || product.availableColors?.length) {
+      console.log('Showing variant modal for buy now');
+      setSelectedProductForVariant(product);
+      setVariantSelection({
+        size: product.availableSizes?.[0] || '',
+        color: product.availableColors?.[0] || '',
+      });
+      setIsBuyNow(true);
+      setShowVariantModal(true);
+    } else {
+      console.log('Buy now - adding to cart and navigating');
+      // Không có size/màu, thêm vào giỏ và chuyển sang checkout
+      addToCart(product, 1);
+      navigation.navigate('Cart');
+    }
+  };
+
+  const handleConfirmVariant = () => {
+    console.log('handleConfirmVariant called');
+    console.log('Selected product:', selectedProductForVariant?.name);
+    console.log('Variant selection:', variantSelection);
+    console.log('isBuyNow:', isBuyNow);
+
+    if (selectedProductForVariant) {
+      addToCart(selectedProductForVariant, 1, {
+        size: variantSelection.size,
+        color: variantSelection.color,
+      });
+
+      setShowVariantModal(false);
+      setSelectedProductForVariant(null);
+
+      if (isBuyNow) {
+        console.log('Navigating to Cart');
+        // Nếu là mua ngay, chuyển sang giỏ hàng
+        navigation.navigate('Cart');
+      } else {
+        console.log('Showing success alert');
+        // Nếu là thêm vào giỏ, hiển thị thông báo
+        Alert.alert(
+          'Thành công! 🎉',
+          `Đã thêm "${selectedProductForVariant.name}" vào giỏ hàng`,
+          [{ text: 'OK' }],
+        );
+      }
+    }
   };
 
   const renderProduct = ({ item }: { item: Product }) => (
@@ -141,18 +222,16 @@ export default function HomeScreen({ navigation }: any) {
       {/* Action Buttons */}
       <View style={styles.actionButtons}>
         <TouchableOpacity
-          style={styles.cartButton}
+          style={styles.addToCartButton}
           onPress={() => handleAddToCart(item)}
         >
-          <Text style={styles.cartButtonText}>🛒 Giỏ hàng</Text>
+          <Text style={styles.addToCartButtonText}>🛒 Thêm</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.detailButton}
-          onPress={() =>
-            navigation.navigate('ProductDetail', { product: item })
-          }
+          style={styles.buyNowButton}
+          onPress={() => handleBuyNow(item)}
         >
-          <Text style={styles.detailButtonText}>Chi tiết</Text>
+          <Text style={styles.buyNowButtonText}>Mua ngay</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -254,18 +333,130 @@ export default function HomeScreen({ navigation }: any) {
         </ScrollView>
       </View>
 
-      <FlatList
-        data={products}
-        renderItem={renderProduct}
-        keyExtractor={(item, index) =>
-          item.id || item._id || `product-${index}`
-        }
-        numColumns={2}
-        columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.listContainer}
-        refreshing={loading}
-        onRefresh={() => handleCategorySelect(selectedCategory)}
-      />
+      {products.length === 0 && !loading ? (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyText}>Không có sản phẩm</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={products}
+          renderItem={renderProduct}
+          keyExtractor={(item, index) =>
+            item.id || item._id || `product-${index}`
+          }
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={styles.listContainer}
+          refreshing={loading}
+          onRefresh={() => handleCategorySelect(selectedCategory)}
+        />
+      )}
+
+      {/* Modal chọn Size/Màu */}
+      <Modal
+        visible={showVariantModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowVariantModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Chọn size & màu sắc</Text>
+              <TouchableOpacity onPress={() => setShowVariantModal(false)}>
+                <Text style={styles.closeButton}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.modalBody}>
+              {selectedProductForVariant?.availableSizes &&
+                selectedProductForVariant.availableSizes.length > 0 && (
+                  <View style={styles.variantGroup}>
+                    <Text style={styles.variantLabel}>Kích cỡ</Text>
+                    <View style={styles.variantOptions}>
+                      {selectedProductForVariant.availableSizes.map(size => (
+                        <TouchableOpacity
+                          key={size}
+                          style={[
+                            styles.variantOption,
+                            variantSelection.size === size &&
+                              styles.variantOptionActive,
+                          ]}
+                          onPress={() =>
+                            setVariantSelection(prev => ({
+                              ...prev,
+                              size,
+                            }))
+                          }
+                        >
+                          <Text
+                            style={[
+                              styles.variantOptionText,
+                              variantSelection.size === size &&
+                                styles.variantOptionTextActive,
+                            ]}
+                          >
+                            {size}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                )}
+
+              {selectedProductForVariant?.availableColors &&
+                selectedProductForVariant.availableColors.length > 0 && (
+                  <View style={styles.variantGroup}>
+                    <Text style={styles.variantLabel}>Màu sắc</Text>
+                    <View style={styles.variantOptions}>
+                      {selectedProductForVariant.availableColors.map(color => (
+                        <TouchableOpacity
+                          key={color}
+                          style={[
+                            styles.variantOption,
+                            variantSelection.color === color &&
+                              styles.variantOptionActive,
+                          ]}
+                          onPress={() =>
+                            setVariantSelection(prev => ({
+                              ...prev,
+                              color,
+                            }))
+                          }
+                        >
+                          <Text
+                            style={[
+                              styles.variantOptionText,
+                              variantSelection.color === color &&
+                                styles.variantOptionTextActive,
+                            ]}
+                          >
+                            {color}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                )}
+            </ScrollView>
+
+            <View style={styles.modalFooter}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => setShowVariantModal(false)}
+              >
+                <Text style={styles.cancelButtonText}>Hủy</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.confirmButton}
+                onPress={handleConfirmVariant}
+              >
+                <Text style={styles.confirmButtonText}>Thêm vào giỏ</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -456,7 +647,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 8,
   },
-  cartButton: {
+  addToCartButton: {
     flex: 1,
     backgroundColor: '#fff',
     borderWidth: 1,
@@ -465,21 +656,131 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     alignItems: 'center',
   },
-  cartButtonText: {
+  addToCartButtonText: {
     fontSize: 12,
     color: '#0066cc',
     fontWeight: '600',
   },
-  detailButton: {
+  buyNowButton: {
     flex: 1,
     backgroundColor: '#0066cc',
     borderRadius: 6,
     paddingVertical: 8,
     alignItems: 'center',
   },
-  detailButtonText: {
+  buyNowButtonText: {
     fontSize: 12,
     color: '#fff',
     fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#333',
+  },
+  closeButton: {
+    fontSize: 24,
+    color: '#999',
+  },
+  modalBody: {
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+  },
+  variantGroup: {
+    marginBottom: 24,
+  },
+  variantLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 12,
+  },
+  variantOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  variantOption: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    backgroundColor: '#f9f9f9',
+  },
+  variantOptionActive: {
+    borderColor: '#0066cc',
+    backgroundColor: '#e6f0ff',
+  },
+  variantOptionText: {
+    fontSize: 13,
+    color: '#333',
+    fontWeight: '600',
+  },
+  variantOptionTextActive: {
+    color: '#0066cc',
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+  },
+  confirmButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: '#0066cc',
+    alignItems: 'center',
+  },
+  confirmButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#fff',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#999',
+    fontWeight: '500',
   },
 });

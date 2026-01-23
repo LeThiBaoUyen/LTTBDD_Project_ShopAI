@@ -55,6 +55,8 @@ export default function CheckoutScreen({ navigation }: any) {
           productName: item.name,
           quantity: item.quantity,
           price: item.price,
+          selectedSize: item.selectedSize,
+          selectedColor: item.selectedColor,
         })),
         buyerName: fullName,
         phone,
@@ -222,6 +224,13 @@ export default function CheckoutScreen({ navigation }: any) {
                 <Text style={styles.orderItemName} numberOfLines={2}>
                   {item.name}
                 </Text>
+                {(item.selectedSize || item.selectedColor) && (
+                  <Text style={styles.orderItemVariant}>
+                    {item.selectedSize ? `Size: ${item.selectedSize}` : ''}
+                    {item.selectedSize && item.selectedColor ? ' | ' : ''}
+                    {item.selectedColor ? `Màu: ${item.selectedColor}` : ''}
+                  </Text>
+                )}
                 <Text style={styles.orderItemQty}>
                   x{item.quantity} × {item.price.toLocaleString()}₫
                 </Text>
@@ -406,6 +415,11 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#333',
     marginBottom: 4,
+  },
+  orderItemVariant: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 2,
   },
   orderItemQty: {
     fontSize: 12,
