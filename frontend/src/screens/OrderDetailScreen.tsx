@@ -9,6 +9,28 @@ import {
   Alert,
 } from 'react-native';
 
+interface OrderItem {
+  productName: string;
+  quantity: number;
+  price: number;
+}
+
+interface Order {
+  _id: string;
+  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  updatedAt?: string;
+  createdAt: string;
+  paymentMethod: string;
+  paid: boolean;
+  buyerName: string;
+  phone: string;
+  deliveryAddress: string;
+  items: OrderItem[];
+  notes?: string;
+  totalPrice: number;
+}
+import AddressSelector from '../components/AddressSelector';
+
 const statusLabels = {
   pending: '⏳ Chờ xác nhận',
   processing: '📦 Đang chuẩn bị',
@@ -26,8 +48,20 @@ const statusColors = {
 };
 
 export default function OrderDetailScreen({ route, navigation }: any) {
-  const { order } = route.params;
+  const {
+    order,
+  }: { order: { status: keyof typeof statusLabels; [key: string]: any } } =
+    route.params;
   const [cancelLoading, setCancelLoading] = useState(false);
+  const [selectedAddress, setSelectedAddress] = useState<{
+    recipientName?: string;
+    phone?: string;
+    street?: string;
+    ward?: string;
+    district?: string;
+    city?: string;
+  } | null>(null);
+  const [showAddAddress, setShowAddAddress] = useState(false);
 
   const handleCancel = () => {
     Alert.alert('Hủy đơn hàng', 'Bạn có chắc muốn hủy đơn hàng này?', [
@@ -39,7 +73,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
           setCancelLoading(true);
           try {
             // Simulate API call
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            await new Promise<void>(resolve => setTimeout(resolve, 1000));
             Alert.alert('Thành công', 'Đơn hàng đã được hủy');
             navigation.goBack();
           } finally {
@@ -51,8 +85,28 @@ export default function OrderDetailScreen({ route, navigation }: any) {
   };
 
   const canCancel = ['pending', 'processing'].includes(order.status);
-  const statusLabel = statusLabels[order.status] || 'Không xác định';
-  const statusColor = statusColors[order.status] || '#666';
+  const statusLabel =
+    statusLabels[order.status as keyof typeof statusLabels] || 'Không xác định';
+  const statusColor =
+    statusColors[order.status as keyof typeof statusColors] || '#666';
+
+  const handleSelectAddress = address => {
+    setSelectedAddress(
+      address as {
+        recipientName?: string;
+        phone?: string;
+        street?: string;
+        ward?: string;
+        district?: string;
+        city?: string;
+      },
+    );
+    setShowAddAddress(false);
+  };
+
+  const handleAddNew = () => {
+    setShowAddAddress(true);
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -216,6 +270,23 @@ export default function OrderDetailScreen({ route, navigation }: any) {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      <AddressSelector onSelect={handleSelectAddress} onAddNew={handleAddNew} />
+      {showAddAddress && (
+        // Form nhập địa chỉ mới ở đây
+        <View>{/* Form nhập tên, số điện thoại, địa chỉ, ... */}</View>
+      )}
+      {selectedAddress && (
+        <View style={{ marginVertical: 16 }}>
+          <Text>Địa chỉ đã chọn:</Text>
+          <Text>
+            {selectedAddress.recipientName} - {selectedAddress.phone}
+          </Text>
+          <Text>
+            {selectedAddress.street}, {selectedAddress.ward},{' '}
+            {selectedAddress.district}, {selectedAddress.city}
+          </Text>
+        </View>
+      )}
     </SafeAreaView>
   );
 }

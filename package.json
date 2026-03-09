@@ -1,6 +1,10 @@
 {
   "dependencies": {
+    "@react-native-picker/picker": "^2.11.4",
     "bson": "^7.0.0",
     "mongodb-connection-string-url": "^7.0.0"
+  },
+  "devDependencies": {
+    "@react-native-community/cli": "^20.1.2"
   }
 }

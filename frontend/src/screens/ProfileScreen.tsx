@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import {
   View,
   Text,
@@ -10,16 +10,28 @@ import {
   Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { AuthContext } from '../context/AuthContext';
 
 export default function ProfileScreen() {
   const navigation = useNavigation<any>();
+  const { user, logout } = useContext(AuthContext);
 
-  const user = {
-    name: 'Người dùng',
-    email: 'user@shopai.com',
-    phone: '0123456789',
-    address: 'Hà Nội, Việt Nam',
-  };
+  // Nếu user null, vẫn hiển thị trang với thông báo lỗi và nút đăng xuất
+  if (!user) {
+    return (
+      <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' }}>
+        <Text style={{ fontSize: 18, color: '#333' }}>Không thể tải thông tin tài khoản.</Text>
+        <TouchableOpacity style={{ marginTop: 16, padding: 12, backgroundColor: '#f44336', borderRadius: 8 }} onPress={logout}>
+          <Text style={{ color: '#fff', fontWeight: 'bold' }}>Đăng xuất</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  const displayName = user?.fullName || 'Người dùng';
+  const displayEmail = user?.email || 'user@shopai.com';
+  const displayPhone = user?.phone || 'Chưa cập nhật';
+  const displayAddress = user?.address || 'Chưa cập nhật';
 
   const menuItems = [
     { icon: '📦', label: 'Đơn hàng của tôi', action: 'Orders' },
@@ -32,6 +44,7 @@ export default function ProfileScreen() {
 
   const handleMenuPress = (action: string) => {
     if (action === 'Orders') {
+      // Chuyển tab Đơn hàng
       navigation.navigate('Orders');
     } else {
       navigation.navigate(action);
@@ -45,7 +58,7 @@ export default function ProfileScreen() {
         text: 'Đăng xuất',
         style: 'destructive',
         onPress: () => {
-          Alert.alert('Thành công', 'Bạn đã đăng xuất khỏi ứng dụng');
+          logout();
         },
       },
     ]);
@@ -64,8 +77,8 @@ export default function ProfileScreen() {
             <Text style={styles.avatarText}>👤</Text>
           </View>
           <View style={styles.userInfo}>
-            <Text style={styles.userName}>{user.name}</Text>
-            <Text style={styles.userEmail}>{user.email}</Text>
+            <Text style={styles.userName}>{displayName}</Text>
+            <Text style={styles.userEmail}>{displayEmail}</Text>
           </View>
           <TouchableOpacity
             style={styles.editButton}
@@ -79,11 +92,11 @@ export default function ProfileScreen() {
         <View style={styles.detailsCard}>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Số điện thoại:</Text>
-            <Text style={styles.detailValue}>{user.phone}</Text>
+            <Text style={styles.detailValue}>{displayPhone}</Text>
           </View>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Địa chỉ:</Text>
-            <Text style={styles.detailValue}>{user.address}</Text>
+            <Text style={styles.detailValue}>{displayAddress}</Text>
           </View>
         </View>
 

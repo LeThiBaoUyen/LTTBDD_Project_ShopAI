@@ -11,14 +11,16 @@ import {
   TextInput,
 } from 'react-native';
 import { useCart } from '../context/CartContext';
+import { AuthContext } from '../context/AuthContext';
 import { orderService } from '../services/api';
+// ...existing code...
 
 export default function CheckoutScreen({ navigation }: any) {
+  const { token, user } = React.useContext(AuthContext);
   const { cartItems, getCartTotal, clearCart } = useCart();
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
-
-  // Form state
+  // Chỉ giữ form nhập trực tiếp
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -58,6 +60,7 @@ export default function CheckoutScreen({ navigation }: any) {
           selectedSize: item.selectedSize,
           selectedColor: item.selectedColor,
         })),
+        buyerId: user?.id || null,
         buyerName: fullName,
         phone,
         deliveryAddress: address,
@@ -66,7 +69,7 @@ export default function CheckoutScreen({ navigation }: any) {
         totalPrice: getCartTotal(),
       };
 
-      const response = await orderService.createOrder(orderData);
+      const response = await orderService.createOrder(orderData, token ?? undefined);
 
       if (response && response._id) {
         Alert.alert(
@@ -82,8 +85,8 @@ export default function CheckoutScreen({ navigation }: any) {
               onPress: () => {
                 clearCart();
                 navigation.navigate('Orders', {
-                  screen: 'OrdersList',
-                  params: { orderId: response._id },
+                  screen: 'OrderDetail',
+                  params: { order: response },
                 });
               },
             },
@@ -105,6 +108,8 @@ export default function CheckoutScreen({ navigation }: any) {
     }
   };
 
+  // ...existing code...
+
   const total = getCartTotal();
   const shipping = total > 200000 ? 0 : 25000;
   const finalTotal = total + shipping;
@@ -120,45 +125,33 @@ export default function CheckoutScreen({ navigation }: any) {
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Thông tin giao hàng */}
+        {/* Thông tin giao hàng - chỉ nhập trực tiếp */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>📍 Thông tin giao hàng</Text>
-
           <TextInput
-            style={styles.input}
-            placeholder="Tên đầy đủ *"
+            placeholder="Tên đầy đủ"
             value={fullName}
             onChangeText={setFullName}
-            placeholderTextColor="#999"
-          />
-
-          <TextInput
             style={styles.input}
-            placeholder="Số điện thoại *"
+          />
+          <TextInput
+            placeholder="Số điện thoại"
             value={phone}
             onChangeText={setPhone}
+            style={styles.input}
             keyboardType="phone-pad"
-            placeholderTextColor="#999"
           />
-
           <TextInput
-            style={[styles.input, styles.textAreaInput]}
-            placeholder="Địa chỉ giao hàng *"
+            placeholder="Địa chỉ giao hàng"
             value={address}
             onChangeText={setAddress}
-            multiline
-            numberOfLines={3}
-            placeholderTextColor="#999"
+            style={styles.input}
           />
-
           <TextInput
-            style={[styles.input, styles.textAreaInput]}
-            placeholder="Ghi chú (tuỳ chọn)"
+            placeholder="Ghi chú (không bắt buộc)"
             value={notes}
             onChangeText={setNotes}
-            multiline
-            numberOfLines={2}
-            placeholderTextColor="#999"
+            style={styles.input}
           />
         </View>
 
@@ -294,6 +287,8 @@ export default function CheckoutScreen({ navigation }: any) {
           )}
         </TouchableOpacity>
       </View>
+
+      {/* ...existing code... */}
     </SafeAreaView>
   );
 }

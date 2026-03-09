@@ -4,10 +4,12 @@ import React, {
   useContext,
   ReactNode,
   useEffect,
+  useMemo,
 } from 'react';
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Product, CartItem } from '../types';
+import { AuthContext } from './AuthContext';
 
 interface CartContextType {
   cartItems: CartItem[];
@@ -31,19 +33,25 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
+  const { user } = useContext(AuthContext);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const STORAGE_KEY = 'shopai_cart';
+  const STORAGE_KEY = useMemo(
+    () => `shopai_cart_${user?.id || 'guest'}`,
+    [user?.id],
+  );
 
-  // Load từ AsyncStorage khi component mount
+  // Load từ AsyncStorage khi component mount / đổi user
   useEffect(() => {
     loadCartFromStorage();
-  }, []);
+  }, [STORAGE_KEY]);
 
   const loadCartFromStorage = async () => {
     try {
       const stored = await AsyncStorage.getItem(STORAGE_KEY);
       if (stored) {
         setCartItems(JSON.parse(stored));
+      } else {
+        setCartItems([]);
       }
     } catch (error) {
       console.error('Error loading cart from storage:', error);

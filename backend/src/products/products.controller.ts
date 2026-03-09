@@ -20,11 +20,15 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('products')
 export class ProductsController {
+    @Get('categories')
+    async getCategories() {
+      return this.productsService.getCategories();
+    }
   constructor(private readonly productsService: ProductsService) {}
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.SELLER)
+  @Roles(UserRole.SELLER, UserRole.MANAGER)
   create(@Body() createProductDto: CreateProductDto, @CurrentUser() user: any) {
     return this.productsService.create(
       createProductDto,

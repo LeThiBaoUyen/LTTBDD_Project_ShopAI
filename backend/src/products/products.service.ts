@@ -39,6 +39,11 @@ export class ProductsService {
     return createdProduct.save();
   }
 
+  async getCategories(): Promise<string[]> {
+    // Get distinct categories from products
+    return this.productModel.distinct('category', { isActive: true });
+  }
+
   async findAll(search?: string, category?: string): Promise<Product[]> {
     const query: any = { isActive: true };
 

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -11,6 +12,7 @@ import {
   Alert,
 } from 'react-native';
 import { orderService } from '../services/api';
+import { AuthContext } from '../context/AuthContext';
 
 const OrderStatus = {
   PENDING: 'pending',
@@ -37,19 +39,50 @@ const statusLabels = {
 };
 
 export default function OrdersScreen({ navigation, route }: any) {
+  const isFocused = useIsFocused();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const orderId = route?.params?.orderId;
+  const { token, isLoggedIn } = useContext(AuthContext);
 
   useEffect(() => {
     loadOrders();
   }, []);
 
+  useEffect(() => {
+    if (isFocused) {
+      loadOrders();
+    }
+  }, [isFocused]);
+
+  useEffect(() => {
+    if (!loading && orderId && orders.length > 0) {
+      const order = orders.find(o => o._id === orderId);
+      if (order) {
+        navigation.navigate('OrderDetail', { order });
+      }
+    }
+  }, [loading, orderId, orders]);
+
+  useEffect(() => {
+    if (!loading && orderId && orders.length > 0) {
+      const order = orders.find(o => o._id === orderId);
+      if (order) {
+        navigation.navigate('OrderDetail', { order });
+      }
+    }
+  }, [loading, orderId, orders]);
+
   const loadOrders = async () => {
     setLoading(true);
     try {
-      const allOrders = await orderService.getAllOrders();
+      if (!isLoggedIn || !token) {
+        setOrders([]);
+        return;
+      }
+
+      const allOrders = await orderService.getMyOrders(token);
       console.log('Loaded orders:', allOrders);
 
       if (Array.isArray(allOrders)) {

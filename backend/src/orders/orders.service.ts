@@ -13,6 +13,18 @@ import { ProductsService } from '../products/products.service';
 
 @Injectable()
 export class OrdersService {
+  // Lấy chi tiết đơn hàng kèm thông tin khách hàng
+  async findOrderWithCustomer(id: string): Promise<any> {
+    const order = await this.orderModel.findById(id).populate('buyerId').exec();
+    if (!order) {
+      throw new NotFoundException(`Order with ID ${id} not found`);
+    }
+    // Trả về cả thông tin khách hàng
+    return {
+      ...order.toObject(),
+      customer: order.buyerId,
+    };
+  }
   constructor(
     @InjectModel(Order.name) private orderModel: Model<Order>,
     private productsService: ProductsService,
@@ -88,5 +100,21 @@ export class OrdersService {
   async getOrderStats(sellerId: string): Promise<any> {
     // For future use - stats are not currently tracked
     return { totalOrders: 0, totalRevenue: 0, averageOrderValue: 0 };
+  }
+
+  async findPlacedOrders(buyerId: string): Promise<Order[]> {
+    return this.orderModel
+      .find({
+        buyerId,
+        status: {
+          $in: [
+            OrderStatus.PROCESSING,
+            OrderStatus.SHIPPED,
+            OrderStatus.DELIVERED,
+          ],
+        },
+      })
+      .sort({ createdAt: -1 })
+      .exec();
   }
 }

@@ -7,7 +7,7 @@ export class User extends Document {
   @Prop({ required: true, unique: true })
   email: string;
 
-  @Prop({ required: true })
+  @Prop({ required: false })
   password: string;
 
   @Prop({ required: true })
@@ -27,6 +27,13 @@ export class User extends Document {
 
   @Prop()
   address?: string;
+
+  @Prop()
+  googleId?: string;
+
+  @Prop({ type: String, enum: ['local', 'google'], default: 'local' })
+  provider: string;
+
 
   @Prop()
   createdAt: Date;

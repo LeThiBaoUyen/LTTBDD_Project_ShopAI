@@ -10,6 +10,9 @@ const API_URL = process.env.API_URL || DEFAULT_API_URL;
 // If the hardcoded IP is removed, fallback to defaults
 const RESOLVED_API_URL = API_URL || DEFAULT_API_URL;
 
+// Sửa BASE_URL cho Android emulator
+export const BASE_URL = 'http://10.0.2.2:3000';
+
 const normalizeProduct = (item: any): Product => ({
   id: item?.id?.toString() || item?._id?.toString() || '',
   _id: item?._id,
@@ -138,11 +141,14 @@ export const aiService = {
 
 export const orderService = {
   // Tạo đơn hàng từ checkout
-  async createOrder(orderData: any) {
+  async createOrder(orderData: any, token?: string) {
     try {
       const response = await fetch(`${RESOLVED_API_URL}/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(orderData),
       });
       if (!response.ok) {
@@ -156,11 +162,14 @@ export const orderService = {
   },
 
   // Lấy tất cả đơn hàng
-  async getAllOrders() {
+  async getAllOrders(token?: string) {
     try {
       const response = await fetch(`${RESOLVED_API_URL}/orders`, {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -173,11 +182,14 @@ export const orderService = {
   },
 
   // Lấy đơn hàng của người dùng
-  async getMyOrders(userId: string) {
+  async getMyOrders(token?: string) {
     try {
       const response = await fetch(`${RESOLVED_API_URL}/orders/my-orders`, {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);

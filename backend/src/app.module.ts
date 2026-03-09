@@ -10,6 +10,12 @@ import { OrdersModule } from './orders/orders.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AiModule } from './ai/ai.module';
+import { CartModule } from './cart/cart.module';
+import { PromotionModule } from './promotion/promotion.module';
+import { AddressModule } from './address/address.module';
+import { NotificationModule } from './notification/notification.module';
+import { AdminModule } from './admin/admin.module';
+import { ManagerModule } from './manager/manager.module';
 import configuration from './config/configuration';
 
 @Module({
@@ -32,6 +38,12 @@ import configuration from './config/configuration';
     ReviewsModule,
     AnalyticsModule,
     AiModule,
+    CartModule,
+    ManagerModule,
+    PromotionModule,
+    AddressModule,
+    NotificationModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

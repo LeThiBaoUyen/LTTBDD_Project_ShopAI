@@ -18,12 +18,44 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('orders')
 export class OrdersController {
+  // Manager: lấy tất cả đơn hàng
+  @Get('manager-orders')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.MANAGER)
+  getManagerOrders() {
+    return this.ordersService.findAll();
+  }
+
+  // Manager: xem chi tiết đơn hàng và thông tin khách hàng
+  @Get('manager-orders/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.MANAGER)
+  async getManagerOrderDetail(@Param('id') id: string) {
+    return this.ordersService.findOrderWithCustomer(id);
+  }
+
+  // Manager: cập nhật trạng thái đơn hàng
+  @Patch('manager-orders/:id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.MANAGER)
+  async updateManagerOrderStatus(
+    @Param('id') id: string,
+    @Body() updateOrderStatusDto: UpdateOrderStatusDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.ordersService.updateStatus(
+      id,
+      updateOrderStatusDto,
+      user.userId,
+    );
+  }
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post()
-  create(@Body() createOrderDto: CreateOrderDto) {
-    // Allow public checkout without authentication
-    return this.ordersService.create(createOrderDto);
+  create(@Body() createOrderDto: CreateOrderDto, @CurrentUser() user?: any) {
+    // Nếu có user đăng nhập, lấy buyerId từ token
+    const buyerId = user?.userId || null;
+    return this.ordersService.create(createOrderDto, buyerId);
   }
 
   @Get()
@@ -44,6 +76,13 @@ export class OrdersController {
   @Roles(UserRole.SELLER)
   getSellerOrders(@CurrentUser() user: any) {
     return this.ordersService.findBySeller(user.userId);
+  }
+
+  @Get('placed-orders')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.BUYER)
+  getPlacedOrders(@CurrentUser() user: any) {
+    return this.ordersService.findPlacedOrders(user.userId);
   }
 
   @Get(':id')

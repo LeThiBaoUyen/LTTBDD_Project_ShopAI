@@ -596,7 +596,6 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   totalRow: {
-    paddingTopMargin: 8,
     borderTopWidth: 1,
     borderTopColor: '#eee',
     paddingTop: 8,

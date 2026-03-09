@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import {
   View,
   Text,
@@ -9,12 +9,16 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import { AuthContext } from '../context/AuthContext';
+import { BASE_URL } from '../services/api';
 
 export default function EditProfileScreen({ navigation }: any) {
-  const [name, setName] = useState('Người dùng');
-  const [email, setEmail] = useState('user@shopai.com');
-  const [phone, setPhone] = useState('0123456789');
-  const [address, setAddress] = useState('Hà Nội, Việt Nam');
+  const { user, token, updateUser } = useContext(AuthContext);
+
+  const [name, setName] = useState(user?.fullName || 'Người dùng');
+  const [email, setEmail] = useState(user?.email || 'user@shopai.com');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [address, setAddress] = useState(user?.address || '');
   const [saving, setSaving] = useState(false);
 
   const handleSave = () => {
@@ -35,11 +39,38 @@ export default function EditProfileScreen({ navigation }: any) {
     }
 
     setSaving(true);
-    setTimeout(() => {
+
+    // Nếu chưa đăng nhập, chỉ cập nhật local UI
+    if (!user || !token) {
+      updateUser({ fullName: name, email, phone, address });
       setSaving(false);
-      Alert.alert('Thành công', 'Hồ sơ đã được cập nhật');
+      Alert.alert('Đã lưu', 'Đã cập nhật thông tin hiển thị.');
       navigation.goBack();
-    }, 1000);
+      return;
+    }
+
+    // Gọi API cập nhật hồ sơ
+    fetch(`${BASE_URL}/users/${user.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ fullName: name, email, phone, address }),
+    })
+      .then(async res => {
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error(data?.message || 'Không thể cập nhật hồ sơ');
+        }
+        updateUser({ fullName: name, email, phone, address });
+        Alert.alert('Thành công', 'Hồ sơ đã được cập nhật');
+        navigation.goBack();
+      })
+      .catch((err: any) => {
+        Alert.alert('Lỗi', err?.message || 'Không thể cập nhật hồ sơ');
+      })
+      .finally(() => setSaving(false));
   };
 
   return (
