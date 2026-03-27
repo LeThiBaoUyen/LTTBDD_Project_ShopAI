@@ -81,9 +81,9 @@ export default function SupportScreen({ navigation }: any) {
         {/* Contact Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>📞 Liên hệ với chúng tôi</Text>
-          {contactInfo.map((info, index) => (
+          {contactInfo.map((info) => (
             <TouchableOpacity
-              key={index}
+              key={info.title}
               style={styles.contactCard}
               onPress={info.action}
             >

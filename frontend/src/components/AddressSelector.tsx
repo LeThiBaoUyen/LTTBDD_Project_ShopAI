@@ -36,7 +36,9 @@ const AddressSelector = ({ onSelect, onAddNew }) => {
       <Modal visible={showModal} animationType="slide">
         <FlatList
           data={Array.isArray(addresses) ? addresses : []}
-          keyExtractor={item => item._id}
+          keyExtractor={(item, index) =>
+            item?._id?.toString() || `address-${item?.phone || 'unknown'}-${index}`
+          }
           renderItem={({ item }) => (
             <TouchableOpacity onPress={() => handleSelect(item._id)} style={{ padding: 16, backgroundColor: item._id === selectedId ? '#e0e0e0' : '#fff' }}>
               <Text>{item.recipientName} - {item.phone}</Text>

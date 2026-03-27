@@ -12,7 +12,9 @@ const ProductList = () => {
   return (
     <FlatList
       data={products}
-      keyExtractor={item => item._id}
+      keyExtractor={(item, index) =>
+        item?._id?.toString() || item?.id?.toString() || `product-${index}`
+      }
       renderItem={({ item }) => (
         <TouchableOpacity>
           <View style={{ flexDirection: 'row', marginBottom: 16 }}>

@@ -21,6 +21,12 @@ export class Product extends Document {
   @Prop({ type: [String] })
   images?: string[];
 
+  @Prop({ type: [String], default: [] })
+  availableSizes?: string[];
+
+  @Prop({ type: [String], default: [] })
+  availableColors?: string[];
+
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   sellerId: Types.ObjectId;
 

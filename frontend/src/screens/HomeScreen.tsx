@@ -275,9 +275,9 @@ export default function HomeScreen({ navigation }: any) {
           ))}
         </ScrollView>
         <View style={styles.bannerIndicator}>
-          {BANNERS.map((_, index) => (
+          {BANNERS.map((banner, index) => (
             <View
-              key={index}
+              key={`dot-${banner.id}`}
               style={[styles.dot, currentBanner === index && styles.activeDot]}
             />
           ))}

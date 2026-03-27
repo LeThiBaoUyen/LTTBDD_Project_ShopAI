@@ -211,8 +211,8 @@ export default function CheckoutScreen({ navigation }: any) {
           <Text style={styles.sectionTitle}>
             🛒 Danh sách sản phẩm ({cartItems.length})
           </Text>
-          {cartItems.map((item, index) => (
-            <View key={index} style={styles.orderItem}>
+          {cartItems.map((item) => (
+            <View key={item.cartKey || item.name + item.quantity} style={styles.orderItem}>
               <View style={styles.orderItemInfo}>
                 <Text style={styles.orderItemName} numberOfLines={2}>
                   {item.name}

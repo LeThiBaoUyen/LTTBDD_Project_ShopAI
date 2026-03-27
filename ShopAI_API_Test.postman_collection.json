@@ -1,0 +1,145 @@
+{
+  "info": {
+    "_postman_id": "shopai-api-test-2026",
+    "name": "ShopAI API Test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection test các API backend ShopAI: Auth, Products, AI Chat, AI Analyze, AI Recommend."
+  },
+  "item": [
+    {
+      "name": "Đăng ký tài khoản",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"seller@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"Shop Bán Hàng\",\n  \"role\": \"SELLER\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/auth/register",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["auth", "register"]
+        }
+      }
+    },
+    {
+      "name": "Đăng nhập",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"seller@example.com\",\n  \"password\": \"password123\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/auth/login",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "Thêm sản phẩm",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Áo thun nam cao cấp\",\n  \"description\": \"Áo thun nam chất liệu cotton 100%, thoáng mát, bền bỉ\",\n  \"price\": 150000,\n  \"category\": \"Áo thun\",\n  \"stock\": 50,\n  \"images\": [\"https://picsum.photos/300\"]\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/products",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["products"]
+        }
+      }
+    },
+    {
+      "name": "Lấy danh sách sản phẩm",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/products",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["products"]
+        }
+      }
+    },
+    {
+      "name": "Chat với AI",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"tìm áo thun nam giá rẻ\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/ai/chat",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["ai", "chat"]
+        }
+      }
+    },
+    {
+      "name": "Phân tích sản phẩm bằng AI",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Áo thun nam\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/ai/analyze",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["ai", "analyze"]
+        }
+      }
+    },
+    {
+      "name": "Gợi ý sản phẩm theo ngân sách",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budget\": 200000,\n  \"category\": \"Áo thun\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/ai/recommend",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["ai", "recommend"]
+        }
+      }
+    }
+  ]
+}

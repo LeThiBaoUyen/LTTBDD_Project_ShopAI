@@ -185,7 +185,10 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             🛒 Sản phẩm ({order.items?.length || 0})
           </Text>
           {order.items?.map((item: any, index: number) => (
-            <View key={index} style={styles.itemRow}>
+            <View
+              key={`${item.productName || 'item'}-${item.quantity || 0}-${index}`}
+              style={styles.itemRow}
+            >
               <View style={styles.itemInfo}>
                 <Text style={styles.itemName} numberOfLines={2}>
                   {item.productName}

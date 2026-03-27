@@ -135,8 +135,12 @@ export default function OrdersScreen({ navigation, route }: any) {
         </View>
 
         <View style={styles.orderItems}>
-          {item.items?.slice(0, 2).map((product: any, idx: number) => (
-            <Text key={idx} style={styles.itemText} numberOfLines={1}>
+          {item.items?.slice(0, 2).map((product: any, index: number) => (
+            <Text
+              key={`${item._id || 'order'}-${product.productName || 'product'}-${index}`}
+              style={styles.itemText}
+              numberOfLines={1}
+            >
               • {product.productName} x{product.quantity}
             </Text>
           ))}
@@ -196,7 +200,9 @@ export default function OrdersScreen({ navigation, route }: any) {
         <FlatList
           data={orders}
           renderItem={renderOrderItem}
-          keyExtractor={item => item._id}
+          keyExtractor={(item, index) =>
+            item?._id?.toString() || `order-${item?.createdAt || 'unknown'}-${index}`
+          }
           contentContainerStyle={
             orders.length === 0 ? styles.emptyFlatList : styles.listContainer
           }

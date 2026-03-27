@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -11,15 +11,10 @@ import {
   ScrollView,
 } from 'react-native';
 import { BASE_URL } from '../services/api';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
-
-// Configure Google Sign-In
-GoogleSignin.configure({
-  webClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com', // From Google Cloud Console
-  offlineAccess: true,
-});
+import { getGoogleSignin } from '../services/googleSignin';
 
 export default function RegisterScreen({ navigation }: any) {
+  const googleSignin = useMemo(() => getGoogleSignin(), []);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -96,10 +91,18 @@ export default function RegisterScreen({ navigation }: any) {
   };
 
   const handleGoogleSignup = async () => {
+    if (!googleSignin) {
+      Alert.alert(
+        'Google Sign-In chưa sẵn sàng',
+        'Bản build hiện tại chưa tích hợp native Google Sign-In.',
+      );
+      return;
+    }
+
     try {
       setLoading(true);
-      await GoogleSignin.hasPlayServices();
-      const userInfo = await GoogleSignin.signIn();
+      await googleSignin.hasPlayServices();
+      const userInfo = await googleSignin.signIn();
       
       // Send to backend
       const response = await fetch(`${BASE_URL}/auth/google/mobile`, {
@@ -258,7 +261,7 @@ export default function RegisterScreen({ navigation }: any) {
           <TouchableOpacity
             style={styles.googleButton}
             onPress={handleGoogleSignup}
-            disabled={loading}
+            disabled={loading || !googleSignin}
           >
             <Text style={styles.googleIcon}>G</Text>
             <Text style={styles.googleButtonText}>Đăng ký với Google</Text>

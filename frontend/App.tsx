@@ -26,8 +26,7 @@ import AIChatScreen from './src/screens/AIChatScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import EditProfileScreen from './src/screens/EditProfileScreen';
 import FavoritesScreen from './src/screens/FavoritesScreen';
-// import AddressScreen from './src/screens/AddressScreen';
-import AddressScreen from './src/screens/AddressScreen';
+import AddressesScreen from './src/screens/AddressesScreen';
 import PaymentMethodsScreen from './src/screens/PaymentMethodsScreen';
 import SupportScreen from './src/screens/SupportScreen';
 import PoliciesScreen from './src/screens/PoliciesScreen';
@@ -87,14 +86,16 @@ function AuthStack() {
   );
 }
 
-function AppStack() {
+function AppStack({ isManager }: { isManager: boolean }) {
   return (
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
       }}
     >
-      <Stack.Screen name="MainApp" component={TabNavigator} />
+      <Stack.Screen name="MainApp">
+        {() => <TabNavigator isManager={isManager} />}
+      </Stack.Screen>
     </Stack.Navigator>
   );
 }
@@ -109,7 +110,7 @@ function ProfileStack() {
       <Stack.Screen name="ProfileMain" component={ProfileScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
       <Stack.Screen name="Favorites" component={FavoritesScreen} />
-      <Stack.Screen name="Addresses" component={AddressScreen} />
+      <Stack.Screen name="Addresses" component={AddressesScreen} />
       <Stack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />
       <Stack.Screen name="Support" component={SupportScreen} />
       <Stack.Screen name="Policies" component={PoliciesScreen} />
@@ -117,10 +118,10 @@ function ProfileStack() {
   );
 }
 
-function TabNavigator() {
+function TabNavigator({ isManager }: { isManager: boolean }) {
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
+      screenOptions={() => ({
         headerShown: false,
         tabBarShowLabel: true,
         tabBarLabelStyle: {
@@ -186,36 +187,42 @@ function TabNavigator() {
           ),
         }}
       />
-      <Tab.Screen
-        name="ManagerProduct"
-        component={require('./src/screens/ManagerProductScreen').default}
-        options={{
-          tabBarLabel: 'QL Sản phẩm',
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>🛠️</Text>
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="ManagerUser"
-        component={require('./src/screens/ManagerUserScreen').default}
-        options={{
-          tabBarLabel: 'QL User',
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>👥</Text>
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="ManagerOrder"
-        component={require('./src/screens/ManagerOrderScreen').default}
-        options={{
-          tabBarLabel: 'QL Đơn hàng',
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>📦</Text>
-          ),
-        }}
-      />
+      {isManager && (
+        <Tab.Screen
+          name="ManagerProduct"
+          component={require('./src/screens/ManagerProductScreen').default}
+          options={{
+            tabBarLabel: 'QL Sản phẩm',
+            tabBarIcon: ({ color }) => (
+              <Text style={{ color, fontSize: 20 }}>🛠️</Text>
+            ),
+          }}
+        />
+      )}
+      {isManager && (
+        <Tab.Screen
+          name="ManagerUser"
+          component={require('./src/screens/ManagerUserScreen').default}
+          options={{
+            tabBarLabel: 'QL User',
+            tabBarIcon: ({ color }) => (
+              <Text style={{ color, fontSize: 20 }}>👥</Text>
+            ),
+          }}
+        />
+      )}
+      {isManager && (
+        <Tab.Screen
+          name="ManagerOrder"
+          component={require('./src/screens/ManagerOrderScreen').default}
+          options={{
+            tabBarLabel: 'QL Đơn hàng',
+            tabBarIcon: ({ color }) => (
+              <Text style={{ color, fontSize: 20 }}>📦</Text>
+            ),
+          }}
+        />
+      )}
     </Tab.Navigator>
   );
 }
@@ -224,6 +231,7 @@ function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const isLoggedIn = !!token;
+  const isManager = (user?.role || '').toLowerCase() === 'manager';
 
   const authValue = useMemo(
     () => ({
@@ -251,7 +259,7 @@ function App() {
         <SafeAreaProvider>
           <StatusBar barStyle="dark-content" backgroundColor="#fff" />
           <NavigationContainer>
-            {isLoggedIn ? <AppStack /> : <AuthStack />}
+            {isLoggedIn ? <AppStack isManager={isManager} /> : <AuthStack />}
           </NavigationContainer>
         </SafeAreaProvider>
       </CartProvider>

@@ -1,4 +1,3 @@
-export default AddressScreen;
 import React, { useEffect, useState, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { View, Text, TouchableOpacity, FlatList, Button, TextInput, Alert } from 'react-native';
@@ -167,3 +166,5 @@ const AddressScreen = () => {
     </View>
   );
 };
+
+export default AddressScreen;

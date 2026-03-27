@@ -74,6 +74,12 @@ export class ManagerController {
     return this.managerService.getAllOrders();
   }
 
+  @Get('orders/:id')
+  @Roles(UserRole.MANAGER)
+  getOrderDetail(@Param('id') id: string) {
+    return this.managerService.getOrderDetail(id);
+  }
+
   @Put('orders/:id/status')
   @Roles(UserRole.MANAGER)
   updateOrderStatus(@Param('id') id: string, @Body() statusDto: any) {
