@@ -3,10 +3,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Review } from './schemas/review.schema';
 import { CreateReviewDto } from './dto/create-review.dto';
+import { ProductsService } from '../products/products.service';
 
 @Injectable()
 export class ReviewsService {
-  constructor(@InjectModel(Review.name) private reviewModel: Model<Review>) {}
+  constructor(
+    @InjectModel(Review.name) private reviewModel: Model<Review>,
+    private productsService: ProductsService,
+  ) {}
 
   async create(
     createReviewDto: CreateReviewDto,
@@ -17,7 +21,16 @@ export class ReviewsService {
       userId,
     });
 
-    return review.save();
+    const savedReview = await review.save();
+    const ratingStats = await this.getProductRating(createReviewDto.productId);
+
+    await this.productsService.updateRating(
+      createReviewDto.productId,
+      Number(ratingStats.averageRating ?? 0),
+      Number(ratingStats.totalReviews ?? 0),
+    );
+
+    return savedReview;
   }
 
   async findByProduct(productId: string): Promise<Review[]> {

@@ -154,7 +154,9 @@ export default function ManagerOrderScreen() {
 
       <FlatList
         data={orders}
-        keyExtractor={item => item._id}
+        keyExtractor={(item, index) =>
+          `${item?._id?.toString?.() || 'manager-order'}-${index}`
+        }
         refreshing={loading}
         onRefresh={fetchOrders}
         renderItem={({ item }) => (

@@ -595,7 +595,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   productCard: {
-    flex: 1,
+    width: '48%',
     margin: 5,
     backgroundColor: '#fff',
     borderRadius: 8,

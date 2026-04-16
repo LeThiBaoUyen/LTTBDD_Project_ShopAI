@@ -22,6 +22,7 @@ import CartScreen from './src/screens/CartScreen';
 import CheckoutScreen from './src/screens/CheckoutScreen';
 import OrdersScreen from './src/screens/OrdersScreen';
 import OrderDetailScreen from './src/screens/OrderDetailScreen';
+import CreateReviewScreen from './src/screens/CreateReviewScreen';
 import AIChatScreen from './src/screens/AIChatScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import EditProfileScreen from './src/screens/EditProfileScreen';
@@ -69,6 +70,7 @@ function OrdersStack() {
     >
       <Stack.Screen name="OrdersList" component={OrdersScreen} />
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+      <Stack.Screen name="CreateReview" component={CreateReviewScreen} />
     </Stack.Navigator>
   );
 }

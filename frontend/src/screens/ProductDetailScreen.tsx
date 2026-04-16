@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,26 @@ import {
   SafeAreaView,
   Alert,
 } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { Product } from '../types';
 import { useCart } from '../context/CartContext';
+import { productService, reviewService } from '../services/api';
+
+interface ProductReview {
+  _id: string;
+  rating: number;
+  comment: string;
+  createdAt?: string;
+  userId?: {
+    fullName?: string;
+  };
+}
 
 export default function ProductDetailScreen({ route, navigation }: any) {
   const { product } = route.params as { product: Product };
+  const isFocused = useIsFocused();
+  const [currentProduct, setCurrentProduct] = useState<Product>(product);
+  const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState(
     product.availableSizes?.[0] || undefined,
@@ -23,8 +38,71 @@ export default function ProductDetailScreen({ route, navigation }: any) {
   );
   const { addToCart } = useCart();
 
+  useEffect(() => {
+    setCurrentProduct(product);
+  }, [product]);
+
+  useEffect(() => {
+    const productId = currentProduct?._id || currentProduct?.id;
+    if (!isFocused || !productId) return;
+
+    const loadProductData = async () => {
+      const [latestProduct, reviews] = await Promise.all([
+        productService.getProduct(String(productId)),
+        reviewService.getProductReviews(String(productId)),
+      ]);
+
+      if (latestProduct) {
+        setCurrentProduct(latestProduct);
+      }
+
+      if (Array.isArray(reviews)) {
+        setProductReviews(reviews);
+      }
+    };
+
+    loadProductData();
+  }, [isFocused, currentProduct?._id, currentProduct?.id]);
+
+  const averageRating = useMemo(() => {
+    if (productReviews.length === 0) {
+      return Number(currentProduct.rating || 0);
+    }
+
+    const total = productReviews.reduce(
+      (sum, review) => sum + Number(review.rating || 0),
+      0,
+    );
+
+    return Number((total / productReviews.length).toFixed(1));
+  }, [productReviews, currentProduct.rating]);
+
+  const totalReviews =
+    productReviews.length > 0
+      ? productReviews.length
+      : Number(currentProduct.reviews || 0);
+
+  const ratingDistribution = useMemo(() => {
+    const counts = {
+      1: 0,
+      2: 0,
+      3: 0,
+      4: 0,
+      5: 0,
+    };
+
+    productReviews.forEach(review => {
+      const star = Number(review.rating || 0);
+      if (star >= 1 && star <= 5) {
+        counts[star as 1 | 2 | 3 | 4 | 5] += 1;
+      }
+    });
+
+    return counts;
+  }, [productReviews]);
+
   const handleAddToCart = () => {
-    addToCart(product, quantity, {
+    addToCart(currentProduct, quantity, {
       size: selectedSize,
       color: selectedColor,
     });
@@ -33,7 +111,7 @@ export default function ProductDetailScreen({ route, navigation }: any) {
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity, {
+    addToCart(currentProduct, quantity, {
       size: selectedSize,
       color: selectedColor,
     });
@@ -52,53 +130,58 @@ export default function ProductDetailScreen({ route, navigation }: any) {
 
       <ScrollView style={styles.content}>
         <Image
-          source={{ uri: product.image }}
+          source={{ uri: currentProduct.image }}
           style={styles.productImage}
           resizeMode="cover"
         />
 
         <View style={styles.infoSection}>
-          <Text style={styles.productName}>{product.name}</Text>
+          <Text style={styles.productName}>{currentProduct.name}</Text>
 
           <View style={styles.ratingSection}>
-            <Text style={styles.rating}>⭐ {product.rating}</Text>
-            <Text style={styles.reviews}>({product.reviews} nhận xét)</Text>
-            <Text style={styles.seller}>Bán bởi: {product.seller}</Text>
+            <Text style={styles.rating}>⭐ {averageRating}</Text>
+            <Text style={styles.reviews}>({totalReviews} nhận xét)</Text>
+            <Text style={styles.seller}>Bán bởi: {currentProduct.seller}</Text>
           </View>
 
           <View style={styles.priceSection}>
-            <Text style={styles.price}>{product.price.toLocaleString()}₫</Text>
+            <Text style={styles.price}>{currentProduct.price.toLocaleString()}₫</Text>
             <Text style={styles.stock}>
-              {product.stock > 0 ? `Có sẵn (${product.stock})` : 'Hết hàng'}
+              {currentProduct.stock > 0
+                ? `Có sẵn (${currentProduct.stock})`
+                : 'Hết hàng'}
             </Text>
           </View>
 
           <Text style={styles.sectionTitle}>Mô tả sản phẩm</Text>
-          <Text style={styles.description}>{product.description}</Text>
+          <Text style={styles.description}>{currentProduct.description}</Text>
 
           <Text style={styles.sectionTitle}>Đánh giá & Nhận xét</Text>
           <View style={styles.reviewsSection}>
             <View style={styles.ratingOverview}>
               <View style={styles.ratingScore}>
-                <Text style={styles.ratingScoreText}>{product.rating}</Text>
+                <Text style={styles.ratingScoreText}>{averageRating}</Text>
                 <Text style={styles.ratingScoreLabel}>trên 5</Text>
               </View>
               <View style={styles.ratingBars}>
-                {[5, 4, 3, 2, 1].map(star => (
-                  <View key={star} style={styles.ratingBar}>
+                {[5, 4, 3, 2, 1].map((star, index) => (
+                  <View key={`rating-bar-${star}-${index}`} style={styles.ratingBar}>
                     <Text style={styles.ratingBarStar}>⭐ {star}</Text>
                     <View style={styles.barBackground}>
                       <View
                         style={[
                           styles.barFill,
                           {
-                            width: `${Math.random() * 100}%`,
+                            width:
+                              totalReviews > 0
+                                ? `${(ratingDistribution[star as 1 | 2 | 3 | 4 | 5] / totalReviews) * 100}%`
+                                : '0%',
                           },
                         ]}
                       />
                     </View>
                     <Text style={styles.ratingBarCount}>
-                      {Math.floor(Math.random() * 50)}
+                      {ratingDistribution[star as 1 | 2 | 3 | 4 | 5]}
                     </Text>
                   </View>
                 ))}
@@ -106,38 +189,47 @@ export default function ProductDetailScreen({ route, navigation }: any) {
             </View>
 
             <Text style={styles.reviewsTitle}>
-              💬 Nhận xét từ khách hàng ({product.reviews})
+              💬 Nhận xét từ khách hàng ({totalReviews})
             </Text>
             <View style={styles.reviewsList}>
-              {[1, 2, 3].map(i => (
-                <View key={i} style={styles.reviewItem}>
-                  <View style={styles.reviewHeader}>
-                    <Text style={styles.reviewerName}>Khách hàng {i}</Text>
-                    <Text style={styles.reviewRating}>⭐ {5 - i}</Text>
+              {productReviews.length === 0 ? (
+                <Text style={styles.noReviewsText}>
+                  Chưa có đánh giá nào cho sản phẩm này.
+                </Text>
+              ) : (
+                productReviews.map((review, index) => (
+                  <View
+                    key={`${review?._id || 'review'}-${index}`}
+                    style={styles.reviewItem}
+                  >
+                    <View style={styles.reviewHeader}>
+                      <Text style={styles.reviewerName}>
+                        {review.userId?.fullName || 'Khách hàng'}
+                      </Text>
+                      <Text style={styles.reviewRating}>⭐ {review.rating}</Text>
+                    </View>
+                    <Text style={styles.reviewDate}>
+                      {review.createdAt
+                        ? new Date(review.createdAt).toLocaleDateString('vi-VN')
+                        : 'Vừa xong'}
+                    </Text>
+                    <Text style={styles.reviewText}>{review.comment}</Text>
                   </View>
-                  <Text style={styles.reviewDate}>{i} ngày trước</Text>
-                  <Text style={styles.reviewText}>
-                    {i === 1
-                      ? 'Sản phẩm rất tốt, chất lượng đẹp, giao hàng nhanh!'
-                      : i === 2
-                      ? 'Ok lắm, đúng như hình ảnh. Sẽ mua lại.'
-                      : 'Hàng chất lượng, shop tốt, sẽ giới thiệu bạn'}
-                  </Text>
-                </View>
-              ))}
+                ))
+              )}
             </View>
           </View>
 
           <Text style={styles.sectionTitle}>Danh mục</Text>
-          <Text style={styles.category}>{product.category}</Text>
+          <Text style={styles.category}>{currentProduct.category}</Text>
 
           <View style={styles.optionSection}>
             <Text style={styles.sectionTitle}>Kích cỡ</Text>
             <View style={styles.optionRow}>
-              {product.availableSizes?.length ? (
-                product.availableSizes.map(size => (
+              {currentProduct.availableSizes?.length ? (
+                currentProduct.availableSizes.map((size, index) => (
                   <TouchableOpacity
-                    key={size}
+                    key={`size-${size}-${index}`}
                     style={[
                       styles.optionChip,
                       selectedSize === size && styles.optionChipActive,
@@ -163,10 +255,10 @@ export default function ProductDetailScreen({ route, navigation }: any) {
           <View style={styles.optionSection}>
             <Text style={styles.sectionTitle}>Màu sắc</Text>
             <View style={styles.optionRow}>
-              {product.availableColors?.length ? (
-                product.availableColors.map(color => (
+              {currentProduct.availableColors?.length ? (
+                currentProduct.availableColors.map((color, index) => (
                   <TouchableOpacity
-                    key={color}
+                    key={`color-${color}-${index}`}
                     style={[
                       styles.optionChip,
                       selectedColor === color && styles.optionChipActive,
@@ -202,7 +294,7 @@ export default function ProductDetailScreen({ route, navigation }: any) {
               <TouchableOpacity
                 style={styles.quantityButton}
                 onPress={() =>
-                  setQuantity(Math.min(product.stock, quantity + 1))
+                  setQuantity(Math.min(currentProduct.stock, quantity + 1))
                 }
               >
                 <Text style={styles.quantityButtonText}>+</Text>
@@ -527,5 +619,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#555',
     lineHeight: 18,
+  },
+  noReviewsText: {
+    fontSize: 13,
+    color: '#777',
+    fontStyle: 'italic',
   },
 });

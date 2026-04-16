@@ -13,7 +13,7 @@ export class ReviewsController {
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.BUYER)
+  @Roles(UserRole.BUYER, UserRole.MANAGER)
   create(@Body() createReviewDto: CreateReviewDto, @CurrentUser() user: any) {
     return this.reviewsService.create(createReviewDto, user.userId);
   }

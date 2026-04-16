@@ -44,7 +44,7 @@ export default function OrdersScreen({ navigation, route }: any) {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const orderId = route?.params?.orderId;
-  const { token, isLoggedIn } = useContext(AuthContext);
+  const { token, isLoggedIn, user } = useContext(AuthContext);
 
   useEffect(() => {
     loadOrders();
@@ -65,14 +65,8 @@ export default function OrdersScreen({ navigation, route }: any) {
     }
   }, [loading, orderId, orders]);
 
-  useEffect(() => {
-    if (!loading && orderId && orders.length > 0) {
-      const order = orders.find(o => o._id === orderId);
-      if (order) {
-        navigation.navigate('OrderDetail', { order });
-      }
-    }
-  }, [loading, orderId, orders]);
+  // Keep hook order stable across Fast Refresh updates.
+  useEffect(() => {}, []);
 
   const loadOrders = async () => {
     setLoading(true);
@@ -82,12 +76,29 @@ export default function OrdersScreen({ navigation, route }: any) {
         return;
       }
 
-      const allOrders = await orderService.getMyOrders(token);
+      const role = (user?.role || '').toLowerCase();
+      let allOrders: any[] = [];
+
+      if (role === 'manager') {
+        allOrders = await orderService.getManagerOrders(token);
+      } else if (role === 'seller') {
+        allOrders = await orderService.getSellerOrders(token);
+      } else {
+        allOrders = await orderService.getMyOrders(token);
+      }
+
       console.log('Loaded orders:', allOrders);
 
       if (Array.isArray(allOrders)) {
+        // Remove duplicated orders to avoid duplicate FlatList keys.
+        const deduped = allOrders.filter((order, index, arr) => {
+          const orderId = order?._id?.toString?.();
+          if (!orderId) return true;
+          return arr.findIndex(o => o?._id?.toString?.() === orderId) === index;
+        });
+
         // Sort by createdAt, newest first
-        const sorted = allOrders.sort(
+        const sorted = deduped.sort(
           (a, b) =>
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
         );
@@ -201,7 +212,7 @@ export default function OrdersScreen({ navigation, route }: any) {
           data={orders}
           renderItem={renderOrderItem}
           keyExtractor={(item, index) =>
-            item?._id?.toString() || `order-${item?.createdAt || 'unknown'}-${index}`
+            `${item?._id?.toString?.() || item?.id || 'order'}-${index}`
           }
           contentContainerStyle={
             orders.length === 0 ? styles.emptyFlatList : styles.listContainer

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,8 +8,13 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { orderService } from '../services/api';
+import { productService } from '../services/api';
+import { AuthContext } from '../context/AuthContext';
 
 interface OrderItem {
+  productId?: string;
   productName: string;
   quantity: number;
   price: number;
@@ -47,11 +52,15 @@ const statusColors = {
   cancelled: '#f44336',
 };
 
+const isValidObjectId = (value?: string) => /^[a-f\d]{24}$/i.test(value || '');
+
 export default function OrderDetailScreen({ route, navigation }: any) {
-  const {
-    order,
-  }: { order: { status: keyof typeof statusLabels; [key: string]: any } } =
-    route.params;
+  const initialOrder = route?.params?.order as
+    | { status: keyof typeof statusLabels; [key: string]: any }
+    | undefined;
+  const { token } = useContext(AuthContext);
+  const isFocused = useIsFocused();
+  const [order, setOrder] = useState<any>(initialOrder ?? null);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [selectedAddress, setSelectedAddress] = useState<{
     recipientName?: string;
@@ -62,6 +71,25 @@ export default function OrderDetailScreen({ route, navigation }: any) {
     city?: string;
   } | null>(null);
   const [showAddAddress, setShowAddAddress] = useState(false);
+
+  useEffect(() => {
+    if (!token || !initialOrder?._id || !isFocused) return;
+
+    const loadLatestOrder = async () => {
+      const latest = await orderService.getOrderDetail(initialOrder._id, token);
+      if (latest?._id) {
+        setOrder(latest);
+      }
+    };
+
+    loadLatestOrder();
+  }, [token, initialOrder?._id, isFocused]);
+
+  useEffect(() => {
+    if (initialOrder?._id) {
+      setOrder(initialOrder);
+    }
+  }, [initialOrder]);
 
   const handleCancel = () => {
     Alert.alert('Hủy đơn hàng', 'Bạn có chắc muốn hủy đơn hàng này?', [
@@ -84,11 +112,11 @@ export default function OrderDetailScreen({ route, navigation }: any) {
     ]);
   };
 
-  const canCancel = ['pending', 'processing'].includes(order.status);
+  const canCancel = ['pending', 'processing'].includes(order?.status);
   const statusLabel =
-    statusLabels[order.status as keyof typeof statusLabels] || 'Không xác định';
+    statusLabels[order?.status as keyof typeof statusLabels] || 'Không xác định';
   const statusColor =
-    statusColors[order.status as keyof typeof statusColors] || '#666';
+    statusColors[order?.status as keyof typeof statusColors] || '#666';
 
   const handleSelectAddress = address => {
     setSelectedAddress(
@@ -107,6 +135,58 @@ export default function OrderDetailScreen({ route, navigation }: any) {
   const handleAddNew = () => {
     setShowAddAddress(true);
   };
+
+  const navigateToProductForReview = async (item?: OrderItem) => {
+    try {
+      if (!item) {
+        Alert.alert('Thông báo', 'Không tìm thấy sản phẩm để đánh giá');
+        return;
+      }
+
+      const productId = item.productId?.toString?.();
+      let product = null;
+
+      if (isValidObjectId(productId)) {
+        product = await productService.getProduct(productId);
+      }
+
+      if (!product && item.productName) {
+        const candidates = await productService.searchProducts(item.productName);
+        if (Array.isArray(candidates) && candidates.length > 0) {
+          product =
+            candidates.find(
+              p => p?.name?.toLowerCase?.() === item.productName.toLowerCase(),
+            ) || candidates[0];
+        }
+      }
+
+      if (!product) {
+        Alert.alert('Thông báo', 'Không tìm thấy thông tin sản phẩm để đánh giá');
+        return;
+      }
+
+      navigation.navigate('CreateReview', { product, orderId: order?._id });
+    } catch (error) {
+      Alert.alert('Lỗi', 'Không thể mở trang đánh giá sản phẩm');
+    }
+  };
+
+  if (!order) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Text style={styles.backButton}>← Quay lại</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Chi tiết đơn hàng</Text>
+          <View style={{ width: 60 }} />
+        </View>
+        <View style={styles.emptyStateContainer}>
+          <Text style={styles.emptyStateText}>Không tìm thấy thông tin đơn hàng</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -197,6 +277,14 @@ export default function OrderDetailScreen({ route, navigation }: any) {
                 <Text style={styles.itemPrice}>
                   {item.price?.toLocaleString()}₫/cái
                 </Text>
+                {order.status === 'delivered' && (
+                  <TouchableOpacity
+                    style={styles.itemReviewButton}
+                    onPress={() => navigateToProductForReview(item)}
+                  >
+                    <Text style={styles.itemReviewButtonText}>⭐ Đánh giá sản phẩm này</Text>
+                  </TouchableOpacity>
+                )}
               </View>
               <Text style={styles.itemTotal}>
                 {(item.price * item.quantity).toLocaleString()}₫
@@ -257,9 +345,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
           {order.status === 'delivered' && (
             <TouchableOpacity
               style={styles.actionButton}
-              onPress={() =>
-                Alert.alert('Thông báo', 'Chuyển tới trang đánh giá sản phẩm')
-              }
+              onPress={() => navigateToProductForReview(order.items?.[0])}
             >
               <Text style={styles.actionButtonText}>⭐ Đánh giá sản phẩm</Text>
             </TouchableOpacity>
@@ -318,6 +404,17 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#333',
+  },
+  emptyStateContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  emptyStateText: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
   },
   content: {
     flex: 1,
@@ -417,6 +514,19 @@ const styles = StyleSheet.create({
   itemPrice: {
     fontSize: 12,
     color: '#666',
+  },
+  itemReviewButton: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    backgroundColor: '#eef5ff',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  itemReviewButtonText: {
+    fontSize: 12,
+    color: '#0066cc',
+    fontWeight: '600',
   },
   itemTotal: {
     fontSize: 14,
